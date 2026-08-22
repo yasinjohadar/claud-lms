@@ -37,3 +37,9 @@
 
 <!-- Admin UI (tables, cards, filters, modals) -->
 <link rel="stylesheet" href="{{ asset('assets/css/admin-ui.css') }}" media="all">
+
+<!-- Admin Header (search box + toolbar icons) -->
+<link rel="stylesheet" href="{{ asset('assets/css/admin-header.css') }}" media="all">
+
+<!-- Admin Dashboard (stat cards + quick shortcuts) -->
+<link rel="stylesheet" href="{{ asset('assets/css/admin-dashboard.css') }}" media="all">

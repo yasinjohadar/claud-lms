@@ -44,7 +44,7 @@
         <div class="shortcut-section">
             <div class="shortcut-section__header mb-3">
                 <h5 class="shortcut-section__title mb-1">
-                    <i class="ri-flashlight-line text-warning"></i>
+                    <span class="shortcut-section__icon"><i class="ri-flashlight-line"></i></span>
                     اختصارات سريعة
                 </h5>
                 <p class="shortcut-section__subtitle mb-0">انتقل مباشرة إلى أقسام الإدارة</p>

@@ -10,7 +10,16 @@
 --}}
 <div class="{{ $col ?? 'col-sm-6 col-xl-3' }}">
     <div class="stat-card-gradient stat-card-gradient--{{ $variant ?? 'purple' }}">
-        <div class="stat-card-gradient__icon"><i class="{{ $icon }}"></i></div>
+        <span class="stat-card-gradient__shine" aria-hidden="true"></span>
+        <span class="stat-card-gradient__mesh" aria-hidden="true"></span>
+        <span class="stat-card-gradient__bubble stat-card-gradient__bubble--1" aria-hidden="true"></span>
+        <span class="stat-card-gradient__bubble stat-card-gradient__bubble--2" aria-hidden="true"></span>
+        <span class="stat-card-gradient__bubble stat-card-gradient__bubble--3" aria-hidden="true"></span>
+        <span class="stat-card-gradient__glow" aria-hidden="true"></span>
+        <div class="stat-card-gradient__icon-wrap">
+            <span class="stat-card-gradient__icon-ring" aria-hidden="true"></span>
+            <div class="stat-card-gradient__icon"><i class="{{ $icon }}"></i></div>
+        </div>
         <div class="stat-card-gradient__body">
             <div class="stat-card-gradient__label">{{ $label }}</div>
             <div class="stat-card-gradient__value"@if(!empty($valueId)) id="{{ $valueId }}"@endif>{{ $value }}</div>

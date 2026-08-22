@@ -37,7 +37,7 @@ class UserController extends Controller
     // تأكد أن المستخدم مصادق أولًا ثم تحقق من الصلاحيات
     $this->middleware('auth');
 
-    $this->middleware('permission:user-list')->only('index');
+    $this->middleware('permission:user-list')->only(['index', 'searchHeader']);
     $this->middleware('permission:user-create')->only(['create', 'store']);
     $this->middleware('permission:user-edit')->only(['edit', 'update']);
     $this->middleware('permission:user-delete')->only('destroy');
@@ -412,6 +412,48 @@ public function toggleStatus(Request $request, $id)
         ], 500);
     }
 }
+
+    /**
+     * بحث سريع عن الطلاب لمربع البحث في هيدر لوحة التحكم.
+     * يبحث بالاسم والبريد ورقم الهاتف (أو المعرّف إن كان الاستعلام رقماً).
+     */
+    public function searchHeader(Request $request)
+    {
+        $term = trim((string) $request->input('q', ''));
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        $query = User::query();
+
+        if (Role::where('name', 'student')->exists()) {
+            $query->students();
+        }
+
+        $query->where(function ($q) use ($term) {
+            $q->where('name', 'like', '%' . $term . '%')
+              ->orWhere('email', 'like', '%' . $term . '%')
+              ->orWhere('phone', 'like', '%' . $term . '%');
+
+            if (is_numeric($term)) {
+                $q->orWhere('id', $term);
+            }
+        });
+
+        $results = $query->orderBy('name')->limit(8)->get()->map(function (User $user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'photo_url' => $user->photo ? asset('storage/' . $user->photo) : null,
+                'url' => route('admin.users.show', $user->id),
+            ];
+        });
+
+        return response()->json($results);
+    }
 
 
 }

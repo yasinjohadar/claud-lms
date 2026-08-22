@@ -46,6 +46,9 @@
 <!-- Admin Ajax Filter (central table search/filter) -->
 <script src="{{ asset('assets/js/admin-ajax-filter.js') }}"></script>
 
+<!-- Admin Header Search (student lookup dropdown) -->
+<script src="{{ asset('assets/js/admin-header-search.js') }}"></script>
+
 <!-- Admin exam/gamification page reveal -->
 <script>
 (function () {

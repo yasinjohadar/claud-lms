@@ -55,6 +55,9 @@ Route::middleware(['auth', 'check.user.active'])->prefix('admin')->name('admin.'
     // لوحة التحكم الرئيسية
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+    // بحث الهيدر عن الطلاب (يجب أن يسبق users/{user} حتى لا يُفسَّر "search-header" كمعرّف)
+    Route::get('users/search-header', [UserController::class, 'searchHeader'])->name('users.search-header');
+
     // المستخدمون
     Route::resource('users', UserController::class);
     Route::post('users/{user}/update-password', [UserController::class, 'updatePassword'])->name('users.update-password');
