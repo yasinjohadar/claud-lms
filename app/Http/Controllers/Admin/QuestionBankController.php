@@ -20,6 +20,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Inertia\Inertia;
 
 class QuestionBankController extends Controller
 {
@@ -29,6 +30,7 @@ class QuestionBankController extends Controller
     public function index(Request $request)
     {
         $query = QuestionBank::with(['questionType', 'course', 'creator', 'programmingLanguages'])
+            ->withCount('quizQuestions')
             ->orderBy('created_at', 'desc');
 
         // Filter by course
@@ -76,23 +78,23 @@ class QuestionBankController extends Controller
             'active' => (clone $query)->where('is_active', true)->count(),
             'types' => $questionTypes->count(),
             'courses' => $courses->count(),
+            'filtered' => $questions->total(),
         ];
 
-        if ($request->ajax()) {
-            return response()->json([
-                'table_html' => view('admin.pages.question-bank._questions_table', compact('questions'))->render(),
-                'stats_html' => view('admin.pages.question-bank.partials.stats', compact('stats'))->render(),
-                'count' => $questions->total(),
-            ]);
-        }
-
-        return view('admin.pages.question-bank.index', compact(
-            'questions',
-            'courses',
-            'questionTypes',
-            'programmingLanguages',
-            'stats'
-        ));
+        return Inertia::render('Admin/QuestionBank/Index', [
+            'questions' => $questions,
+            'courses' => $courses,
+            'questionTypes' => $questionTypes,
+            'programmingLanguages' => $programmingLanguages,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'course_id' => $request->input('course_id', ''),
+                'question_type_id' => $request->input('question_type_id', ''),
+                'difficulty' => $request->input('difficulty', ''),
+                'language_id' => $request->input('language_id', ''),
+            ],
+        ]);
     }
 
     /**
@@ -103,7 +105,10 @@ class QuestionBankController extends Controller
         $questionTypes = QuestionType::where('is_active', true)->get();
         $courses = \App\Models\Course::published()->get();
 
-        return view('admin.pages.question-bank.select-type', compact('questionTypes', 'courses'));
+        return Inertia::render('Admin/QuestionBank/SelectType', [
+            'questionTypes' => $questionTypes,
+            'courses' => $courses,
+        ]);
     }
 
     /**
@@ -134,31 +139,11 @@ class QuestionBankController extends Controller
             }
         }
 
-        // Map type name to view
-        $viewMap = [
-            'multiple_choice_single' => 'multiple-choice-single',
-            'multiple_choice_multiple' => 'multiple-choice-multiple',
-            'true_false' => 'true-false',
-            'short_answer' => 'short-answer',
-            'essay' => 'essay',
-            'matching' => 'matching',
-            'ordering' => 'ordering',
-            'fill_blank' => 'fill-blank',
-            'fill_blanks' => 'fill-blank',
-            'numerical' => 'numerical',
-            'calculated' => 'numerical',
-            'drag_drop' => 'drag-drop',
-        ];
-
-        $viewName = $viewMap[$type] ?? 'multiple-choice-single';
-        $viewPath = "admin.pages.question-bank.types.{$viewName}";
-
-        // Check if view exists, otherwise use default
-        if (!view()->exists($viewPath)) {
-            $viewPath = "admin.pages.question-bank.types.multiple-choice-single";
-        }
-
-        return view($viewPath, compact('questionType', 'courses', 'selectedCourseId'));
+        return Inertia::render('Admin/QuestionBank/Create', [
+            'questionType' => $questionType,
+            'courses' => $courses,
+            'selectedCourseId' => $selectedCourseId,
+        ]);
     }
 
     /**
@@ -174,7 +159,6 @@ class QuestionBankController extends Controller
             'default_grade' => 'required|numeric|min:0',
             'difficulty_level' => 'required|in:easy,medium,hard,expert',
             'tags' => 'nullable|string',
-            'metadata' => 'nullable|array',
             'question_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'is_active' => 'nullable|in:0,1',
             'shuffle_options' => 'nullable',
@@ -187,6 +171,14 @@ class QuestionBankController extends Controller
             // True/False specific
             'correct_answer' => 'nullable|in:true,false',
             'correct_option' => 'nullable|integer',
+            // Short answer / fill blanks
+            'case_sensitive' => 'nullable',
+            // Numerical / calculated specific
+            'numerical_correct_answer' => 'nullable|numeric',
+            'tolerance' => 'nullable|numeric|min:0',
+            'unit' => 'nullable|string|max:50',
+            'unit_required' => 'nullable',
+            'formula' => 'nullable|string',
         ]);
 
         // Handle checkbox
@@ -205,15 +197,7 @@ class QuestionBankController extends Controller
             $validated['tags'] = null;
         }
 
-        // Build metadata for specific question types
-        $metadata = $validated['metadata'] ?? [];
-        if ($request->filled('min_words')) $metadata['min_words'] = $validated['min_words'];
-        if ($request->filled('max_words')) $metadata['max_words'] = $validated['max_words'];
-        if ($request->has('allow_attachments')) $metadata['allow_attachments'] = $request->has('allow_attachments');
-        if ($request->filled('model_answer')) $metadata['model_answer'] = $validated['model_answer'];
-        if ($request->filled('grading_criteria')) $metadata['grading_criteria'] = $validated['grading_criteria'];
-        if ($request->has('shuffle_options')) $metadata['shuffle_options'] = $request->has('shuffle_options');
-        $validated['metadata'] = $metadata;
+        $validated['metadata'] = $this->buildQuestionMetadata($request, $validated);
 
         // Set creator
         $validated['created_by'] = auth()->id();
@@ -244,7 +228,7 @@ class QuestionBankController extends Controller
 
             // Handle fill in the blanks answers
             if ($request->has('correct_answers')) {
-                $this->createFillBlanksOptions($question, $request->input('correct_answers'), $request->has('case_sensitive'));
+                $this->createFillBlanksOptions($question, $request->input('correct_answers'));
             }
 
             // Handle ordering items
@@ -340,7 +324,10 @@ class QuestionBankController extends Controller
             $stats['success_rate'] = 0;
         }
 
-        return view('admin.pages.question-bank.show', compact('question', 'stats'));
+        return Inertia::render('Admin/QuestionBank/Show', [
+            'question' => $question,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -350,9 +337,11 @@ class QuestionBankController extends Controller
     {
         $question = QuestionBank::with(['options', 'questionType'])->findOrFail($id);
         $courses = Course::published()->get();
-        $questionTypes = QuestionType::where('is_active', true)->get();
 
-        return view('admin.pages.question-bank.edit', compact('question', 'courses', 'questionTypes'));
+        return Inertia::render('Admin/QuestionBank/Edit', [
+            'question' => $question,
+            'courses' => $courses,
+        ]);
     }
 
     /**
@@ -370,8 +359,26 @@ class QuestionBankController extends Controller
             'default_grade' => 'required|numeric|min:0',
             'difficulty_level' => 'required|in:easy,medium,hard,expert',
             'tags' => 'nullable|string',
-            'is_active' => 'nullable|boolean',
             'question_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'is_active' => 'nullable|in:0,1',
+            'shuffle_options' => 'nullable',
+            // Essay specific
+            'min_words' => 'nullable|integer|min:0',
+            'max_words' => 'nullable|integer|min:0',
+            'allow_attachments' => 'nullable',
+            'model_answer' => 'nullable|string',
+            'grading_criteria' => 'nullable|string',
+            // True/False specific
+            'correct_answer' => 'nullable|in:true,false',
+            'correct_option' => 'nullable|integer',
+            // Short answer / fill blanks
+            'case_sensitive' => 'nullable',
+            // Numerical / calculated specific
+            'numerical_correct_answer' => 'nullable|numeric',
+            'tolerance' => 'nullable|numeric|min:0',
+            'unit' => 'nullable|string|max:50',
+            'unit_required' => 'nullable',
+            'formula' => 'nullable|string',
         ]);
 
         // Handle checkbox
@@ -394,6 +401,8 @@ class QuestionBankController extends Controller
             $validated['question_image'] = $request->file('question_image')->store('question-images', 'public');
         }
 
+        $validated['metadata'] = $this->buildQuestionMetadata($request, $validated);
+
         // Set updater
         $validated['updated_by'] = auth()->id();
 
@@ -401,13 +410,31 @@ class QuestionBankController extends Controller
         try {
             $question->update($validated);
 
-            // Update or create question options
-            if ($request->has('options')) {
-                // Delete old options
+            // Replace answer data if this type submits any of the recognized shapes.
+            $hasAnswerData = $request->hasAny(['options', 'matching_pairs', 'correct_answers', 'order_items']);
+            if ($hasAnswerData) {
                 $question->options()->delete();
 
-                // Create new options
-                $this->createQuestionOptions($question, $request->input('options'));
+                if ($request->has('options')) {
+                    $this->createQuestionOptions(
+                        $question,
+                        $request->input('options'),
+                        $request->input('correct_option'),
+                        $request->input('correct_answer')
+                    );
+                }
+
+                if ($request->has('matching_pairs')) {
+                    $this->createMatchingOptions($question, $request->input('matching_pairs'));
+                }
+
+                if ($request->has('correct_answers')) {
+                    $this->createFillBlanksOptions($question, $request->input('correct_answers'));
+                }
+
+                if ($request->has('order_items')) {
+                    $this->createOrderingOptions($question, $request->input('order_items'));
+                }
             }
 
             DB::commit();
@@ -601,6 +628,36 @@ class QuestionBankController extends Controller
     }
 
     /**
+     * Build the metadata array for type-specific fields (essay word limits,
+     * short-answer/fill-blanks case sensitivity, numerical/calculated
+     * tolerance & formula). Shared by store() and update().
+     *
+     * @return array<string, mixed>|null
+     */
+    private function buildQuestionMetadata(Request $request, array $validated): ?array
+    {
+        $metadata = [];
+
+        if ($request->filled('min_words')) $metadata['min_words'] = (int) $validated['min_words'];
+        if ($request->filled('max_words')) $metadata['max_words'] = (int) $validated['max_words'];
+        if ($request->has('allow_attachments')) $metadata['allow_attachments'] = $request->boolean('allow_attachments');
+        if ($request->filled('model_answer')) $metadata['model_answer'] = $validated['model_answer'];
+        if ($request->filled('grading_criteria')) $metadata['grading_criteria'] = $validated['grading_criteria'];
+        if ($request->has('shuffle_options')) $metadata['shuffle_options'] = $request->boolean('shuffle_options');
+        if ($request->has('case_sensitive')) $metadata['case_sensitive'] = $request->boolean('case_sensitive');
+
+        if ($request->filled('numerical_correct_answer')) {
+            $metadata['correct_answer'] = (float) $validated['numerical_correct_answer'];
+            $metadata['tolerance'] = $request->filled('tolerance') ? (float) $validated['tolerance'] : 0.0;
+            if ($request->filled('unit')) $metadata['unit'] = $validated['unit'];
+            $metadata['unit_required'] = $request->boolean('unit_required');
+            if ($request->filled('formula')) $metadata['formula'] = $validated['formula'];
+        }
+
+        return $metadata === [] ? null : $metadata;
+    }
+
+    /**
      * Create question options.
      */
     private function createQuestionOptions(QuestionBank $question, array $options, $correctOption = null, $correctAnswer = null): void
@@ -631,11 +688,8 @@ class QuestionBankController extends Controller
                 'option_text' => $optionData['option_text'] ?? null,
                 'is_correct' => $isCorrect,
                 'option_order' => $optionData['option_order'] ?? $index + 1,
-                'score_weight' => $optionData['score_weight'] ?? 1.0,
                 'feedback' => $optionData['feedback'] ?? null,
                 'match_pair_id' => $optionData['match_pair_id'] ?? null,
-                'media_type' => $optionData['media_type'] ?? 'text',
-                'media_url' => $optionData['media_url'] ?? null,
             ]);
         }
     }
@@ -693,7 +747,7 @@ class QuestionBankController extends Controller
     /**
      * Create fill in the blanks question options.
      */
-    private function createFillBlanksOptions(QuestionBank $question, array $correctAnswers, bool $caseSensitive = false): void
+    private function createFillBlanksOptions(QuestionBank $question, array $correctAnswers): void
     {
         $order = 1;
         foreach ($correctAnswers as $answer) {
@@ -706,7 +760,6 @@ class QuestionBankController extends Controller
                 'option_text' => $answer,
                 'is_correct' => true,
                 'option_order' => $order,
-                'feedback' => $caseSensitive ? 'case_sensitive' : null,
             ]);
 
             $order++;
@@ -1434,7 +1487,7 @@ class QuestionBankController extends Controller
 
             case 'fill_blanks':
                 $answers = $meta['correct_answers'] ?? [];
-                $this->createFillBlanksOptions($question, $answers, (bool) ($meta['case_sensitive'] ?? false));
+                $this->createFillBlanksOptions($question, $answers);
                 break;
 
             case 'short_answer':

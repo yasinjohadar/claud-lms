@@ -40,6 +40,10 @@ class AppStorageConfig extends Model
         'file_types' => 'array',
     ];
 
+    // The raw value is encrypted ciphertext, not the decrypted config shape callers
+    // expect — never serialize it (use getDecryptedConfig() explicitly instead).
+    protected $hidden = ['config'];
+
     /**
      * أنواع السواق
      */

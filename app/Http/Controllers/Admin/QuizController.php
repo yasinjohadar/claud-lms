@@ -11,6 +11,7 @@ use App\Models\CourseSection;
 use App\Models\Lesson;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class QuizController extends Controller
 {
@@ -20,7 +21,7 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         $query = Quiz::with(['course', 'lesson', 'creator'])
-            ->withCount('attempts')
+            ->withCount(['attempts', 'quizQuestions'])
             ->orderBy('created_at', 'desc');
 
         // Filter by course
@@ -50,26 +51,25 @@ class QuizController extends Controller
         $quizzes = $query->paginate(15)->withQueryString();
         $courses = Course::published()->get();
 
-        $totalQuizzes = Quiz::count();
-        $publishedQuizzes = Quiz::where('is_published', true)->count();
-        $draftQuizzes = Quiz::where('is_published', false)->count();
-        $questionBankCount = \App\Models\QuestionBank::count();
+        $stats = [
+            'total' => Quiz::count(),
+            'published' => Quiz::where('is_published', true)->count(),
+            'draft' => Quiz::where('is_published', false)->count(),
+            'question_bank' => \App\Models\QuestionBank::count(),
+            'filtered' => $quizzes->total(),
+        ];
 
-        if ($request->ajax()) {
-            return response()->json([
-                'table_html' => view('admin.pages.quizzes._quizzes_table', compact('quizzes'))->render(),
-                'count' => $quizzes->total(),
-            ]);
-        }
-
-        return view('admin.pages.quizzes.index', compact(
-            'quizzes',
-            'courses',
-            'totalQuizzes',
-            'publishedQuizzes',
-            'draftQuizzes',
-            'questionBankCount',
-        ));
+        return Inertia::render('Admin/Quizzes/Index', [
+            'quizzes' => $quizzes,
+            'courses' => $courses,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'course_id' => $request->input('course_id', ''),
+                'quiz_type' => $request->input('quiz_type', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
     /**
@@ -93,14 +93,11 @@ class QuizController extends Controller
             $selectedCourse = Course::find($request->course_id);
         }
 
-        $questionTypes = \App\Models\QuestionType::where('is_active', true)->get();
-
-        return view('admin.pages.quizzes.create', compact(
-            'courses',
-            'selectedSection',
-            'selectedCourse',
-            'questionTypes'
-        ));
+        return Inertia::render('Admin/Quizzes/Create', [
+            'courses' => $courses,
+            'selectedSection' => $selectedSection,
+            'selectedCourse' => $selectedCourse,
+        ]);
     }
 
     /**
@@ -235,7 +232,11 @@ class QuizController extends Controller
             'pass_rate' => $this->calculatePassRate($quiz),
         ];
 
-        return view('admin.pages.quizzes.show', compact('quiz', 'attempts', 'stats'));
+        return Inertia::render('Admin/Quizzes/Show', [
+            'quiz' => $quiz,
+            'attempts' => $attempts,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -281,7 +282,11 @@ class QuizController extends Controller
                 \Log::warning('Quiz has no course_id', ['quiz_id' => $quiz->id]);
             }
 
-            return view('admin.pages.quizzes.edit', compact('quiz', 'courses', 'lessons'));
+            return Inertia::render('Admin/Quizzes/Edit', [
+                'quiz' => $quiz,
+                'courses' => $courses,
+                'lessons' => $lessons,
+            ]);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return redirect()->route('quizzes.index')
                 ->withErrors(['error' => 'الاختبار المطلوب غير موجود']);
@@ -577,7 +582,13 @@ class QuizController extends Controller
             ->sort()
             ->values();
 
-        return view('admin.pages.quizzes.manage-questions', compact('quiz', 'availableQuestions', 'questionTypes', 'courses', 'bankLessonNames'));
+        return Inertia::render('Admin/Quizzes/ManageQuestions', [
+            'quiz' => $quiz,
+            'availableQuestions' => $availableQuestions,
+            'questionTypes' => $questionTypes,
+            'courses' => $courses,
+            'bankLessonNames' => $bankLessonNames,
+        ]);
     }
 
     /**

@@ -1,18 +1,19 @@
 /* ==========================================================================
-   لوحة تحكم الإدارة — كروت الإحصاء المتدرجة + شبكة الاختصارات السريعة
+   كروت الإحصاء المتدرجة + شبكة الاختصارات السريعة — لوحتا الإدارة والطالب
    يبني فوق admin-ui.css (القواعد الأساسية) ولا يستبدلها، بنفس أسماء
    الأصناف حتى لا تحتاج قوالب الصفحات الأخرى (~50 صفحة تستخدم نفس الجزئيّتين
    admin.partials.ui.stat-card-gradient و admin.partials.ui.shortcut-card)
-   إلى أي تعديل. كل شيء هنا بنطاق .admin-portal فيبقى أثره داخل لوحة
-   الإدارة فقط (بوابة الطالب تستخدم نفس أصناف admin-ui لكن جزئيّاتها الخاصة
-   بها لا تحمل هذا النطاق).
+   إلى أي تعديل. كل شيء هنا بنطاق :is(.admin-portal, .student-portal) — كلا
+   الصنفين على body لوحتيهما (انظر admin/layouts/master.blade.php و
+   student/layouts/master.blade.php) فيبقى أثره داخل اللوحتين فقط، ولا يتسرّب
+   لأي جزئيّة أخرى (كالواجهة الأمامية) لا تحمل أياً من الصنفين.
    ========================================================================== */
 
 /* ==========================================================================
    1) كروت الإحصاء المتدرجة
    ========================================================================== */
 
-.admin-portal .stat-card-gradient {
+:is(.admin-portal, .student-portal) .stat-card-gradient {
     border: none;
     border-radius: 18px;
     padding: 1.4rem 1.55rem;
@@ -35,7 +36,7 @@
     50% { background-position: 100% 50%; }
 }
 
-.admin-portal .stat-card-gradient::before {
+:is(.admin-portal, .student-portal) .stat-card-gradient::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -49,37 +50,37 @@
     z-index: 3;
 }
 
-.admin-portal .stat-card-gradient:hover {
+:is(.admin-portal, .student-portal) .stat-card-gradient:hover {
     transform: translateY(-10px) scale(1.02);
     animation-duration: 3s;
 }
 
-.admin-portal .stat-card-gradient--purple {
+:is(.admin-portal, .student-portal) .stat-card-gradient--purple {
     background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 30%, #a855f7 60%, #c084fc 100%);
     box-shadow: 0 10px 36px rgba(109, 40, 217, 0.45);
 }
-.admin-portal .stat-card-gradient--purple:hover { box-shadow: 0 20px 50px rgba(109, 40, 217, 0.55); }
+:is(.admin-portal, .student-portal) .stat-card-gradient--purple:hover { box-shadow: 0 20px 50px rgba(109, 40, 217, 0.55); }
 
-.admin-portal .stat-card-gradient--green {
+:is(.admin-portal, .student-portal) .stat-card-gradient--green {
     background: linear-gradient(135deg, #047857 0%, #059669 30%, #10b981 60%, #34d399 100%);
     box-shadow: 0 10px 36px rgba(5, 150, 105, 0.45);
 }
-.admin-portal .stat-card-gradient--green:hover { box-shadow: 0 20px 50px rgba(5, 150, 105, 0.55); }
+:is(.admin-portal, .student-portal) .stat-card-gradient--green:hover { box-shadow: 0 20px 50px rgba(5, 150, 105, 0.55); }
 
-.admin-portal .stat-card-gradient--cyan {
+:is(.admin-portal, .student-portal) .stat-card-gradient--cyan {
     background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 30%, #3b82f6 60%, #60a5fa 100%);
     box-shadow: 0 10px 36px rgba(37, 99, 235, 0.45);
 }
-.admin-portal .stat-card-gradient--cyan:hover { box-shadow: 0 20px 50px rgba(37, 99, 235, 0.55); }
+:is(.admin-portal, .student-portal) .stat-card-gradient--cyan:hover { box-shadow: 0 20px 50px rgba(37, 99, 235, 0.55); }
 
-.admin-portal .stat-card-gradient--orange {
+:is(.admin-portal, .student-portal) .stat-card-gradient--orange {
     background: linear-gradient(135deg, #c2410c 0%, #ea580c 30%, #f97316 60%, #fb923c 100%);
     box-shadow: 0 10px 36px rgba(234, 88, 12, 0.45);
 }
-.admin-portal .stat-card-gradient--orange:hover { box-shadow: 0 20px 50px rgba(234, 88, 12, 0.55); }
+:is(.admin-portal, .student-portal) .stat-card-gradient--orange:hover { box-shadow: 0 20px 50px rgba(234, 88, 12, 0.55); }
 
 /* الطبقات الزخرفية: لمعة تمر عند التمرير + شبكة إضاءة + فقاعات عائمة + توهّج */
-.admin-portal .stat-card-gradient__shine {
+:is(.admin-portal, .student-portal) .stat-card-gradient__shine {
     position: absolute;
     inset: 0;
     background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.18) 48%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.18) 52%, transparent 62%);
@@ -87,14 +88,14 @@
     z-index: 2;
     pointer-events: none;
 }
-.admin-portal .stat-card-gradient:hover .stat-card-gradient__shine {
+:is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__shine {
     animation: stat-shine-sweep 0.85s ease;
 }
 @keyframes stat-shine-sweep {
     to { transform: translateX(120%); }
 }
 
-.admin-portal .stat-card-gradient__mesh {
+:is(.admin-portal, .student-portal) .stat-card-gradient__mesh {
     position: absolute;
     inset: 0;
     opacity: 0.35;
@@ -105,21 +106,21 @@
     z-index: 0;
 }
 
-.admin-portal .stat-card-gradient__bubble {
+:is(.admin-portal, .student-portal) .stat-card-gradient__bubble {
     position: absolute;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.1);
     pointer-events: none;
     z-index: 0;
 }
-.admin-portal .stat-card-gradient__bubble--1 {
+:is(.admin-portal, .student-portal) .stat-card-gradient__bubble--1 {
     width: 90px;
     height: 90px;
     inset-inline-start: -25px;
     top: -30px;
     animation: stat-float-bubble 5s ease-in-out infinite;
 }
-.admin-portal .stat-card-gradient__bubble--2 {
+:is(.admin-portal, .student-portal) .stat-card-gradient__bubble--2 {
     width: 60px;
     height: 60px;
     inset-inline-end: 30%;
@@ -127,7 +128,7 @@
     animation: stat-float-bubble 4s ease-in-out infinite reverse;
     animation-delay: -1.5s;
 }
-.admin-portal .stat-card-gradient__bubble--3 {
+:is(.admin-portal, .student-portal) .stat-card-gradient__bubble--3 {
     width: 40px;
     height: 40px;
     inset-inline-end: -10px;
@@ -140,7 +141,7 @@
     50% { transform: translate(6px, -10px) scale(1.08); }
 }
 
-.admin-portal .stat-card-gradient__glow {
+:is(.admin-portal, .student-portal) .stat-card-gradient__glow {
     position: absolute;
     width: 160px;
     height: 160px;
@@ -157,7 +158,7 @@
     50% { opacity: 1; transform: scale(1.1); }
 }
 
-.admin-portal .stat-card-gradient__icon-wrap {
+:is(.admin-portal, .student-portal) .stat-card-gradient__icon-wrap {
     position: relative;
     z-index: 1;
     flex-shrink: 0;
@@ -168,7 +169,7 @@
     justify-content: center;
 }
 
-.admin-portal .stat-card-gradient__icon-ring {
+:is(.admin-portal, .student-portal) .stat-card-gradient__icon-ring {
     position: absolute;
     inset: 0;
     border-radius: 50%;
@@ -179,11 +180,11 @@
     0% { transform: scale(0.85); opacity: 0.8; }
     70%, 100% { transform: scale(1.35); opacity: 0; }
 }
-.admin-portal .stat-card-gradient:hover .stat-card-gradient__icon-ring {
+:is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__icon-ring {
     animation-duration: 1.2s;
 }
 
-.admin-portal .stat-card-gradient__icon {
+:is(.admin-portal, .student-portal) .stat-card-gradient__icon {
     position: relative;
     width: 68px;
     height: 68px;
@@ -203,21 +204,21 @@
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-4px); }
 }
-.admin-portal .stat-card-gradient:hover .stat-card-gradient__icon {
+:is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__icon {
     animation: none;
     transform: scale(1.15) rotate(8deg);
     background: rgba(255, 255, 255, 0.38);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-.admin-portal .stat-card-gradient__body {
+:is(.admin-portal, .student-portal) .stat-card-gradient__body {
     position: relative;
     z-index: 1;
     flex: 1;
     min-width: 0;
 }
 
-.admin-portal .stat-card-gradient__label {
+:is(.admin-portal, .student-portal) .stat-card-gradient__label {
     display: block;
     font-size: 0.9rem;
     font-weight: 700;
@@ -229,7 +230,7 @@
     text-overflow: ellipsis;
 }
 
-.admin-portal .stat-card-gradient__value {
+:is(.admin-portal, .student-portal) .stat-card-gradient__value {
     display: block;
     font-size: 2.1rem;
     font-weight: 800;
@@ -239,15 +240,15 @@
     text-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
     transition: transform 0.3s ease;
 }
-.admin-portal .stat-card-gradient:hover .stat-card-gradient__value {
+:is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__value {
     transform: scale(1.06);
     transform-origin: right center;
 }
-[dir="ltr"] .admin-portal .stat-card-gradient:hover .stat-card-gradient__value {
+[dir="ltr"] :is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__value {
     transform-origin: left center;
 }
 
-.admin-portal .stat-card-gradient__hint {
+:is(.admin-portal, .student-portal) .stat-card-gradient__hint {
     display: inline-block;
     font-size: 0.76rem;
     font-weight: 600;
@@ -258,27 +259,27 @@
     backdrop-filter: blur(4px);
 }
 
-[data-theme-mode="dark"] .admin-portal .stat-card-gradient__hint {
+[data-theme-mode="dark"] :is(.admin-portal, .student-portal) .stat-card-gradient__hint {
     background: rgba(255, 255, 255, 0.15);
 }
 
 @media (max-width: 575.98px) {
-    .admin-portal .stat-card-gradient__value { font-size: 1.75rem; }
-    .admin-portal .stat-card-gradient__icon-wrap { width: 58px; height: 58px; }
-    .admin-portal .stat-card-gradient__icon { width: 54px; height: 54px; font-size: 1.5rem; }
+    :is(.admin-portal, .student-portal) .stat-card-gradient__value { font-size: 1.75rem; }
+    :is(.admin-portal, .student-portal) .stat-card-gradient__icon-wrap { width: 58px; height: 58px; }
+    :is(.admin-portal, .student-portal) .stat-card-gradient__icon { width: 54px; height: 54px; font-size: 1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .admin-portal .stat-card-gradient,
-    .admin-portal .stat-card-gradient__bubble,
-    .admin-portal .stat-card-gradient__glow,
-    .admin-portal .stat-card-gradient__icon-ring,
-    .admin-portal .stat-card-gradient__icon {
+    :is(.admin-portal, .student-portal) .stat-card-gradient,
+    :is(.admin-portal, .student-portal) .stat-card-gradient__bubble,
+    :is(.admin-portal, .student-portal) .stat-card-gradient__glow,
+    :is(.admin-portal, .student-portal) .stat-card-gradient__icon-ring,
+    :is(.admin-portal, .student-portal) .stat-card-gradient__icon {
         animation: none !important;
     }
-    .admin-portal .stat-card-gradient:hover,
-    .admin-portal .stat-card-gradient:hover .stat-card-gradient__icon,
-    .admin-portal .stat-card-gradient:hover .stat-card-gradient__value {
+    :is(.admin-portal, .student-portal) .stat-card-gradient:hover,
+    :is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__icon,
+    :is(.admin-portal, .student-portal) .stat-card-gradient:hover .stat-card-gradient__value {
         transform: none;
     }
 }
@@ -287,7 +288,7 @@
    2) رأس قسم الاختصارات السريعة
    ========================================================================== */
 
-.admin-portal .shortcut-section {
+:is(.admin-portal, .student-portal) .shortcut-section {
     background: var(--custom-white);
     border: 1px solid var(--default-border);
     border-radius: 1rem;
@@ -295,7 +296,7 @@
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
 }
 
-.admin-portal .shortcut-section__title {
+:is(.admin-portal, .student-portal) .shortcut-section__title {
     font-weight: 800;
     font-size: 1.15rem;
     color: var(--default-text-color);
@@ -304,7 +305,7 @@
     gap: 0.65rem;
 }
 
-.admin-portal .shortcut-section__icon {
+:is(.admin-portal, .student-portal) .shortcut-section__icon {
     width: 36px;
     height: 36px;
     border-radius: 10px;
@@ -322,7 +323,7 @@
     50% { box-shadow: 0 4px 22px rgba(124, 58, 237, 0.5); }
 }
 
-.admin-portal .shortcut-section__subtitle {
+:is(.admin-portal, .student-portal) .shortcut-section__subtitle {
     font-size: 0.8rem;
     color: var(--text-muted);
 }
@@ -331,7 +332,7 @@
    3) كروت الاختصارات
    ========================================================================== */
 
-.admin-portal .shortcut-card {
+:is(.admin-portal, .student-portal) .shortcut-card {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -351,14 +352,14 @@
     isolation: isolate;
 }
 
-.admin-portal .shortcut-card:hover {
+:is(.admin-portal, .student-portal) .shortcut-card:hover {
     transform: translateY(-8px) scale(1.03);
     border-color: var(--shortcut-border, rgba(74, 125, 255, 0.25));
     box-shadow: 0 16px 40px var(--shortcut-shadow, rgba(74, 125, 255, 0.18));
     color: inherit;
 }
 
-.admin-portal .shortcut-card__shine {
+:is(.admin-portal, .student-portal) .shortcut-card__shine {
     position: absolute;
     inset: 0;
     background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.7) 48%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0.7) 52%, transparent 60%);
@@ -367,7 +368,7 @@
     pointer-events: none;
     opacity: 0;
 }
-.admin-portal .shortcut-card:hover .shortcut-card__shine {
+:is(.admin-portal, .student-portal) .shortcut-card:hover .shortcut-card__shine {
     opacity: 1;
     animation: shortcut-shine-sweep 0.7s ease;
 }
@@ -375,7 +376,7 @@
     to { transform: translateX(130%); }
 }
 
-.admin-portal .shortcut-card__accent {
+:is(.admin-portal, .student-portal) .shortcut-card__accent {
     position: absolute;
     top: 0;
     inset-inline: 0;
@@ -386,11 +387,11 @@
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     border-radius: 16px 16px 0 0;
 }
-.admin-portal .shortcut-card:hover .shortcut-card__accent {
+:is(.admin-portal, .student-portal) .shortcut-card:hover .shortcut-card__accent {
     transform: scaleX(1);
 }
 
-.admin-portal .shortcut-card__icon-wrap {
+:is(.admin-portal, .student-portal) .shortcut-card__icon-wrap {
     position: relative;
     width: 56px;
     height: 56px;
@@ -400,7 +401,7 @@
     justify-content: center;
 }
 
-.admin-portal .shortcut-card__icon-ring {
+:is(.admin-portal, .student-portal) .shortcut-card__icon-ring {
     position: absolute;
     inset: 0;
     border-radius: 50%;
@@ -409,7 +410,7 @@
     transform: scale(0.8);
     transition: opacity 0.3s ease, transform 0.3s ease;
 }
-.admin-portal .shortcut-card:hover .shortcut-card__icon-ring {
+:is(.admin-portal, .student-portal) .shortcut-card:hover .shortcut-card__icon-ring {
     opacity: 1;
     animation: shortcut-ring-grow 1.2s ease-out infinite;
 }
@@ -418,7 +419,7 @@
     100% { transform: scale(1.45); opacity: 0; }
 }
 
-.admin-portal .shortcut-card__icon {
+:is(.admin-portal, .student-portal) .shortcut-card__icon {
     position: relative;
     width: 52px;
     height: 52px;
@@ -435,35 +436,35 @@
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-3px); }
 }
-.admin-portal .shortcut-card:hover .shortcut-card__icon {
+:is(.admin-portal, .student-portal) .shortcut-card:hover .shortcut-card__icon {
     animation: none;
     transform: scale(1.18) rotate(-8deg);
     box-shadow: 0 6px 20px var(--shortcut-shadow, rgba(74, 125, 255, 0.25));
 }
 
 /* ألوان الأيقونة — بنفس مفاتيح icon_color المستخدمة في نحو 50 صفحة إدارة حالياً */
-.admin-portal .shortcut-card__icon--primary   { background: rgba(79, 70, 229, 0.12);  color: #4f46e5; }
-.admin-portal .shortcut-card__icon--success   { background: rgba(16, 185, 129, 0.12); color: #059669; }
-.admin-portal .shortcut-card__icon--info      { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
-.admin-portal .shortcut-card__icon--warning   { background: rgba(245, 158, 11, 0.12); color: #d97706; }
-.admin-portal .shortcut-card__icon--cyan      { background: rgba(6, 182, 212, 0.12);  color: #0891b2; }
-.admin-portal .shortcut-card__icon--purple    { background: rgba(139, 92, 246, 0.12); color: #7c3aed; }
-.admin-portal .shortcut-card__icon--orange    { background: rgba(249, 115, 22, 0.12); color: #ea580c; }
-.admin-portal .shortcut-card__icon--secondary { background: rgba(100, 116, 139, 0.12); color: #475569; }
-.admin-portal .shortcut-card__icon--danger    { background: rgba(239, 68, 68, 0.12);  color: #dc2626; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--primary   { background: rgba(79, 70, 229, 0.12);  color: #4f46e5; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--success   { background: rgba(16, 185, 129, 0.12); color: #059669; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--info      { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--warning   { background: rgba(245, 158, 11, 0.12); color: #d97706; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--cyan      { background: rgba(6, 182, 212, 0.12);  color: #0891b2; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--purple    { background: rgba(139, 92, 246, 0.12); color: #7c3aed; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--orange    { background: rgba(249, 115, 22, 0.12); color: #ea580c; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--secondary { background: rgba(100, 116, 139, 0.12); color: #475569; }
+:is(.admin-portal, .student-portal) .shortcut-card__icon--danger    { background: rgba(239, 68, 68, 0.12);  color: #dc2626; }
 
 /* متغيّرات التمييز (الشريط العلوي + الحلقة + الظل عند التمرير) بنفس المفاتيح */
-.admin-portal .shortcut-card--primary   { --shortcut-accent: #4f46e5; --shortcut-border: rgba(79, 70, 229, 0.3);  --shortcut-shadow: rgba(79, 70, 229, 0.22);  --shortcut-ring: rgba(79, 70, 229, 0.35); }
-.admin-portal .shortcut-card--success   { --shortcut-accent: #059669; --shortcut-border: rgba(16, 185, 129, 0.3); --shortcut-shadow: rgba(16, 185, 129, 0.22); --shortcut-ring: rgba(16, 185, 129, 0.35); }
-.admin-portal .shortcut-card--info      { --shortcut-accent: #0284c7; --shortcut-border: rgba(14, 165, 233, 0.3); --shortcut-shadow: rgba(14, 165, 233, 0.22); --shortcut-ring: rgba(14, 165, 233, 0.35); }
-.admin-portal .shortcut-card--warning   { --shortcut-accent: #d97706; --shortcut-border: rgba(245, 158, 11, 0.3); --shortcut-shadow: rgba(245, 158, 11, 0.22); --shortcut-ring: rgba(245, 158, 11, 0.35); }
-.admin-portal .shortcut-card--cyan      { --shortcut-accent: #0891b2; --shortcut-border: rgba(6, 182, 212, 0.3);  --shortcut-shadow: rgba(6, 182, 212, 0.22);  --shortcut-ring: rgba(6, 182, 212, 0.35); }
-.admin-portal .shortcut-card--purple    { --shortcut-accent: #7c3aed; --shortcut-border: rgba(139, 92, 246, 0.3); --shortcut-shadow: rgba(139, 92, 246, 0.22); --shortcut-ring: rgba(139, 92, 246, 0.35); }
-.admin-portal .shortcut-card--orange    { --shortcut-accent: #ea580c; --shortcut-border: rgba(249, 115, 22, 0.3); --shortcut-shadow: rgba(249, 115, 22, 0.22); --shortcut-ring: rgba(249, 115, 22, 0.35); }
-.admin-portal .shortcut-card--secondary { --shortcut-accent: #475569; --shortcut-border: rgba(100, 116, 139, 0.3); --shortcut-shadow: rgba(100, 116, 139, 0.22); --shortcut-ring: rgba(100, 116, 139, 0.35); }
-.admin-portal .shortcut-card--danger    { --shortcut-accent: #dc2626; --shortcut-border: rgba(239, 68, 68, 0.3);  --shortcut-shadow: rgba(239, 68, 68, 0.22);  --shortcut-ring: rgba(239, 68, 68, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--primary   { --shortcut-accent: #4f46e5; --shortcut-border: rgba(79, 70, 229, 0.3);  --shortcut-shadow: rgba(79, 70, 229, 0.22);  --shortcut-ring: rgba(79, 70, 229, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--success   { --shortcut-accent: #059669; --shortcut-border: rgba(16, 185, 129, 0.3); --shortcut-shadow: rgba(16, 185, 129, 0.22); --shortcut-ring: rgba(16, 185, 129, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--info      { --shortcut-accent: #0284c7; --shortcut-border: rgba(14, 165, 233, 0.3); --shortcut-shadow: rgba(14, 165, 233, 0.22); --shortcut-ring: rgba(14, 165, 233, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--warning   { --shortcut-accent: #d97706; --shortcut-border: rgba(245, 158, 11, 0.3); --shortcut-shadow: rgba(245, 158, 11, 0.22); --shortcut-ring: rgba(245, 158, 11, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--cyan      { --shortcut-accent: #0891b2; --shortcut-border: rgba(6, 182, 212, 0.3);  --shortcut-shadow: rgba(6, 182, 212, 0.22);  --shortcut-ring: rgba(6, 182, 212, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--purple    { --shortcut-accent: #7c3aed; --shortcut-border: rgba(139, 92, 246, 0.3); --shortcut-shadow: rgba(139, 92, 246, 0.22); --shortcut-ring: rgba(139, 92, 246, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--orange    { --shortcut-accent: #ea580c; --shortcut-border: rgba(249, 115, 22, 0.3); --shortcut-shadow: rgba(249, 115, 22, 0.22); --shortcut-ring: rgba(249, 115, 22, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--secondary { --shortcut-accent: #475569; --shortcut-border: rgba(100, 116, 139, 0.3); --shortcut-shadow: rgba(100, 116, 139, 0.22); --shortcut-ring: rgba(100, 116, 139, 0.35); }
+:is(.admin-portal, .student-portal) .shortcut-card--danger    { --shortcut-accent: #dc2626; --shortcut-border: rgba(239, 68, 68, 0.3);  --shortcut-shadow: rgba(239, 68, 68, 0.22);  --shortcut-ring: rgba(239, 68, 68, 0.35); }
 
-.admin-portal .shortcut-card__title {
+:is(.admin-portal, .student-portal) .shortcut-card__title {
     font-size: 0.92rem;
     font-weight: 800;
     margin-bottom: 0.3rem;
@@ -472,7 +473,7 @@
     z-index: 1;
 }
 
-.admin-portal .shortcut-card__desc {
+:is(.admin-portal, .student-portal) .shortcut-card__desc {
     font-size: 0.74rem;
     color: var(--text-muted);
     font-weight: 600;
@@ -481,7 +482,7 @@
     z-index: 1;
 }
 
-.admin-portal .shortcut-card__badge {
+:is(.admin-portal, .student-portal) .shortcut-card__badge {
     position: absolute;
     top: 0.5rem;
     inset-inline-start: 0.5rem;
@@ -499,7 +500,7 @@
     z-index: 2;
 }
 
-.admin-portal .shortcut-card__arrow {
+:is(.admin-portal, .student-portal) .shortcut-card__arrow {
     position: absolute;
     bottom: 0.65rem;
     inset-inline-start: 0.65rem;
@@ -516,38 +517,38 @@
     transform: translateX(8px);
     transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.admin-portal .shortcut-card:hover .shortcut-card__arrow {
+:is(.admin-portal, .student-portal) .shortcut-card:hover .shortcut-card__arrow {
     opacity: 1;
     background: var(--shortcut-accent, #4a7dff);
     color: #fff;
     transform: translateX(0);
 }
 
-[data-theme-mode="dark"] .admin-portal .shortcut-card {
+[data-theme-mode="dark"] :is(.admin-portal, .student-portal) .shortcut-card {
     background: rgba(255, 255, 255, 0.04);
     border-color: rgba(255, 255, 255, 0.08);
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     backdrop-filter: blur(12px);
 }
-[data-theme-mode="dark"] .admin-portal .shortcut-card:hover {
+[data-theme-mode="dark"] :is(.admin-portal, .student-portal) .shortcut-card:hover {
     background: rgba(255, 255, 255, 0.07);
     box-shadow: 0 16px 48px var(--shortcut-shadow, rgba(0, 0, 0, 0.4)), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-[data-theme-mode="dark"] .admin-portal .shortcut-card__icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+[data-theme-mode="dark"] :is(.admin-portal, .student-portal) .shortcut-card__icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 
 @media (max-width: 575.98px) {
-    .admin-portal .shortcut-card { min-height: 130px; padding: 1.1rem 0.6rem 1rem; }
-    .admin-portal .shortcut-card__icon-wrap { width: 48px; height: 48px; margin-bottom: 0.65rem; }
-    .admin-portal .shortcut-card__icon { width: 44px; height: 44px; font-size: 1.25rem; }
+    :is(.admin-portal, .student-portal) .shortcut-card { min-height: 130px; padding: 1.1rem 0.6rem 1rem; }
+    :is(.admin-portal, .student-portal) .shortcut-card__icon-wrap { width: 48px; height: 48px; margin-bottom: 0.65rem; }
+    :is(.admin-portal, .student-portal) .shortcut-card__icon { width: 44px; height: 44px; font-size: 1.25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .admin-portal .shortcut-section__icon,
-    .admin-portal .shortcut-card__icon,
-    .admin-portal .shortcut-card__icon-ring {
+    :is(.admin-portal, .student-portal) .shortcut-section__icon,
+    :is(.admin-portal, .student-portal) .shortcut-card__icon,
+    :is(.admin-portal, .student-portal) .shortcut-card__icon-ring {
         animation: none !important;
     }
-    .admin-portal .shortcut-card:hover {
+    :is(.admin-portal, .student-portal) .shortcut-card:hover {
         transform: none;
     }
 }

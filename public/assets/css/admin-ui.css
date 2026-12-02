@@ -580,6 +580,7 @@
 .admin-ui .action-btn--key    { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
 .admin-ui .action-btn--key.is-active { background: #f59e0b; color: #fff; border-color: #f59e0b; }
 .admin-ui .action-btn--success.is-active { background: #10b981; color: #fff; border-color: #10b981; }
+.admin-ui .action-btn--impersonate { background: #f3e8ff; color: #7c3aed; border-color: #d8b4fe; }
 
 /* ── Toggle switch ── */
 .admin-ui .toggle-status-wrap { display: flex; align-items: center; gap: 0.5rem; }
@@ -1629,6 +1630,7 @@
 [data-theme-mode=dark] .admin-ui .action-btn--key    { background: rgba(245,158,11,0.2); color: #fde68a; border-color: rgba(251,191,36,0.35); }
 [data-theme-mode=dark] .admin-ui .action-btn--key.is-active { background: rgba(245,158,11,0.85); color: #fff; border-color: #f59e0b; }
 [data-theme-mode=dark] .admin-ui .action-btn--success.is-active { background: rgba(16,185,129,0.85); color: #fff; border-color: #10b981; }
+[data-theme-mode=dark] .admin-ui .action-btn--impersonate { background: rgba(124,58,237,0.2); color: #d8b4fe; border-color: rgba(168,85,247,0.35); }
 [data-theme-mode=dark] .admin-ui .action-btn:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
 
 [data-theme-mode=dark] .admin-ui .toggle-label { color: var(--text-muted); }
@@ -2097,6 +2099,12 @@
 
 .sidebar-premium .main-menu {
     padding-block: 0.25rem;
+}
+
+.app-sidebar ul,
+.app-sidebar ol {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
 }
 
 .sidebar-premium .slide {

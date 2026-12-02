@@ -2,42 +2,39 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Models\TeamMember;
 use App\Services\TeamMemberService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
 
 class TeamMemberController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function __construct(
         protected TeamMemberService $teamService
     ) {}
 
     public function index(Request $request)
     {
-        $data = $this->buildIndexData($request);
+        ['members' => $members, 'stats' => $stats] = $this->buildIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.pages.team-members.partials.list',
-            'admin.pages.team-members.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.pages.team-members.index', $data);
+        return Inertia::render('Admin/TeamMembers/Index', [
+            'members' => $members,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'team_group' => $request->input('team_group', ''),
+                'source' => $request->input('source', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
-    public function create(): View
+    public function create()
     {
-        return view('admin.pages.team-members.create', [
+        return Inertia::render('Admin/TeamMembers/Create', [
             'roleFilters' => $this->teamService->roleFilterOptions(),
             'socialPlatforms' => TeamMember::SOCIAL_PLATFORMS,
             'teamGroups' => TeamMember::TEAM_GROUPS,
@@ -54,11 +51,11 @@ class TeamMemberController extends Controller
             ->with('success', 'تم إضافة عضو الفريق بنجاح');
     }
 
-    public function edit(TeamMember $teamMember): View
+    public function edit(TeamMember $teamMember)
     {
         $teamMember->load('user');
 
-        return view('admin.pages.team-members.edit', [
+        return Inertia::render('Admin/TeamMembers/Edit', [
             'member' => $teamMember,
             'roleFilters' => $this->teamService->roleFilterOptions(),
             'socialPlatforms' => TeamMember::SOCIAL_PLATFORMS,
@@ -76,13 +73,9 @@ class TeamMemberController extends Controller
             ->with('success', 'تم تحديث عضو الفريق بنجاح');
     }
 
-    public function destroy(Request $request, TeamMember $teamMember): RedirectResponse|JsonResponse
+    public function destroy(TeamMember $teamMember): RedirectResponse
     {
         $this->teamService->destroy($teamMember);
-
-        if ($request->ajax() || $request->wantsJson()) {
-            return response()->json(['success' => true, 'message' => 'تم حذف عضو الفريق بنجاح']);
-        }
 
         return redirect()
             ->route('admin.team-members.index')

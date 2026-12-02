@@ -12,7 +12,8 @@ use App\Services\CourseResourceService;
 use App\Services\VideoReferenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class CourseCurriculumController extends Controller
 {
@@ -22,11 +23,16 @@ class CourseCurriculumController extends Controller
         protected VideoReferenceService $videoReferenceService
     ) {}
 
-    public function index(Course $course): View
+    public function index(Course $course): Response
     {
-        $course->load(['sections.lessons', 'sections.resources', 'sections.modules.modulable', 'resources' => fn ($q) => $q->whereNull('course_section_id')]);
-
-        return view('admin.courses.curriculum.index', compact('course'));
+        return Inertia::render('Admin/Courses/Curriculum', [
+            'course' => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'slug' => $course->slug,
+            ],
+            'curriculum' => $this->curriculumData($course),
+        ]);
     }
 
     public function storeSection(Request $request, Course $course): JsonResponse
@@ -37,17 +43,12 @@ class CourseCurriculumController extends Controller
 
         $sortOrder = (int) $course->sections()->max('sort_order') + 1;
 
-        $section = $course->sections()->create([
+        $course->sections()->create([
             'title' => $validated['title'],
             'sort_order' => $sortOrder,
         ]);
 
-        return $this->jsonSuccess('تم إضافة القسم بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'section_id' => $section->id,
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم إضافة القسم بنجاح', $course);
     }
 
     public function updateSection(Request $request, Course $course, CourseSection $section): JsonResponse
@@ -60,11 +61,7 @@ class CourseCurriculumController extends Controller
 
         $section->update($validated);
 
-        return $this->jsonSuccess('تم تحديث القسم بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم تحديث القسم بنجاح', $course);
     }
 
     public function destroySection(Course $course, CourseSection $section): JsonResponse
@@ -74,11 +71,7 @@ class CourseCurriculumController extends Controller
         $section->delete();
         $this->curriculumService->syncCourseStats($course);
 
-        return $this->jsonSuccess('تم حذف القسم بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم حذف القسم بنجاح', $course);
     }
 
     public function storeLesson(Request $request, Course $course, CourseSection $section): JsonResponse
@@ -109,11 +102,7 @@ class CourseCurriculumController extends Controller
 
         $this->curriculumService->syncCourseStats($course);
 
-        return $this->jsonSuccess('تم إضافة الدرس بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم إضافة الدرس بنجاح', $course);
     }
 
     public function updateLesson(Request $request, Course $course, CourseLesson $lesson): JsonResponse
@@ -141,11 +130,7 @@ class CourseCurriculumController extends Controller
 
         $this->curriculumService->syncCourseStats($course);
 
-        return $this->jsonSuccess('تم تحديث الدرس بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم تحديث الدرس بنجاح', $course);
     }
 
     public function destroyLesson(Course $course, CourseLesson $lesson): JsonResponse
@@ -155,11 +140,7 @@ class CourseCurriculumController extends Controller
         $lesson->delete();
         $this->curriculumService->syncCourseStats($course);
 
-        return $this->jsonSuccess('تم حذف الدرس بنجاح', [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
-            'stats' => $this->courseStats($course),
-        ]);
+        return $this->jsonSuccess('تم حذف الدرس بنجاح', $course);
     }
 
     public function storeResource(Request $request, Course $course): JsonResponse
@@ -170,13 +151,9 @@ class CourseCurriculumController extends Controller
         $validated['course_section_id'] = $validated['course_section_id'] ?? null;
         $validated['is_published'] = filter_var($validated['is_published'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
-        $this->resourceService->store(
-            $course,
-            $validated,
-            $request->file('file')
-        );
+        $this->resourceService->store($course, $validated, $request->file('file'));
 
-        return $this->jsonSuccess('تم إضافة المورد بنجاح', $this->curriculumResponse($course));
+        return $this->jsonSuccess('تم إضافة المورد بنجاح', $course);
     }
 
     public function updateResource(Request $request, Course $course, CourseResource $resource): JsonResponse
@@ -191,7 +168,7 @@ class CourseCurriculumController extends Controller
 
         $this->resourceService->update($resource, $validated, $request->file('file'));
 
-        return $this->jsonSuccess('تم تحديث المورد بنجاح', $this->curriculumResponse($course));
+        return $this->jsonSuccess('تم تحديث المورد بنجاح', $course);
     }
 
     public function destroyResource(Course $course, CourseResource $resource): JsonResponse
@@ -200,7 +177,7 @@ class CourseCurriculumController extends Controller
 
         $this->resourceService->destroy($resource);
 
-        return $this->jsonSuccess('تم حذف المورد بنجاح', $this->curriculumResponse($course));
+        return $this->jsonSuccess('تم حذف المورد بنجاح', $course);
     }
 
     public function reorder(Request $request, Course $course): JsonResponse
@@ -243,31 +220,79 @@ class CourseCurriculumController extends Controller
             $this->resourceService->reorderResources($course, null, $validated['global_resources']);
         }
 
-        return $this->jsonSuccess('تم تحديث الترتيب', $this->curriculumResponse($course));
+        return $this->jsonSuccess('تم تحديث الترتيب', $course);
     }
 
-    protected function curriculumResponse(Course $course): array
+    /**
+     * @return array{sections: array, globalResources: array, stats: array}
+     */
+    protected function curriculumData(Course $course): array
     {
+        $course->load(['sections.lessons', 'sections.resources', 'sections.modules.modulable', 'resources' => fn ($q) => $q->whereNull('course_section_id')]);
+
         return [
-            'html' => $this->renderSections($course),
-            'global_resources_html' => $this->renderGlobalResources($course),
+            'sections' => $course->sections->map(fn (CourseSection $section) => [
+                'id' => $section->id,
+                'title' => $section->title,
+                'sort_order' => $section->sort_order,
+                'lessons' => $section->lessons->map(fn (CourseLesson $lesson) => $this->serializeLesson($lesson))->values(),
+                'modules' => $section->modules->map(fn ($module) => [
+                    'id' => $module->id,
+                    'title' => $module->title,
+                    'module_type' => $module->module_type,
+                    'is_visible' => $module->is_visible,
+                    'type_label' => match ($module->module_type) {
+                        'quiz' => 'اختبار',
+                        'question_module' => 'تدريب',
+                        default => $module->module_type,
+                    },
+                    'edit_url' => match ($module->module_type) {
+                        'quiz' => route('quizzes.edit', $module->modulable_id),
+                        'question_module' => route('question-modules.edit', $module->modulable_id),
+                        default => null,
+                    },
+                ])->values(),
+                'resources' => $section->resources->map(fn (CourseResource $resource) => $this->serializeResource($resource))->values(),
+            ])->values(),
+            'globalResources' => $course->resources->map(fn (CourseResource $resource) => $this->serializeResource($resource))->values(),
             'stats' => $this->courseStats($course),
         ];
     }
 
-    protected function renderSections(Course $course): string
+    protected function serializeLesson(CourseLesson $lesson): array
     {
-        $course->load(['sections.lessons', 'sections.resources', 'sections.modules.modulable']);
-
-        return view('admin.courses.curriculum.partials.sections', compact('course'))->render();
+        return [
+            'id' => $lesson->id,
+            'title' => $lesson->title,
+            'video_provider' => $lesson->video_provider,
+            'video_reference' => $lesson->video_provider === 'bunny_stream'
+                ? $this->videoReferenceService->displayReference($lesson->video_provider, $lesson->video_reference)
+                : $lesson->video_reference,
+            'display_reference' => $this->videoReferenceService->displayReference($lesson->video_provider, $lesson->video_reference),
+            'provider_label' => $lesson->provider_label,
+            'duration_seconds' => $lesson->duration_seconds,
+            'formatted_duration' => $lesson->formatted_duration,
+            'sort_order' => $lesson->sort_order,
+        ];
     }
 
-    protected function renderGlobalResources(Course $course): string
+    protected function serializeResource(CourseResource $resource): array
     {
-        $course->load(['resources' => fn ($q) => $q->whereNull('course_section_id')]);
-        $globalResources = $course->resources;
-
-        return view('admin.courses.curriculum.partials.global-resources', compact('course', 'globalResources'))->render();
+        return [
+            'id' => $resource->id,
+            'title' => $resource->title,
+            'slug' => $resource->slug,
+            'description' => $resource->description,
+            'type' => $resource->type,
+            'type_label' => $resource->type_label,
+            'url' => $resource->url,
+            'file_original_name' => $resource->file_original_name,
+            'formatted_file_size' => $resource->formatted_file_size,
+            'show_url' => $resource->show_url,
+            'is_published' => $resource->is_published,
+            'course_section_id' => $resource->course_section_id,
+            'sort_order' => $resource->sort_order,
+        ];
     }
 
     protected function courseStats(Course $course): array
@@ -282,18 +307,12 @@ class CourseCurriculumController extends Controller
         ];
     }
 
-    protected function jsonSuccess(string $message, array $extra = []): JsonResponse
+    protected function jsonSuccess(string $message, Course $course): JsonResponse
     {
-        return response()->json(array_merge(['success' => true, 'message' => $message], $extra));
-    }
-
-    protected function normalizeSectionId(mixed $sectionId): ?int
-    {
-        if ($sectionId === null || $sectionId === '' || $sectionId === 'global') {
-            return null;
-        }
-
-        return (int) $sectionId;
+        return response()->json(array_merge(
+            ['success' => true, 'message' => $message],
+            ['curriculum' => $this->curriculumData($course)]
+        ));
     }
 
     protected function normalizeResourceSectionInput(Request $request): void

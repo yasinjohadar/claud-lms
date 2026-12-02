@@ -12,6 +12,8 @@ class BlogPost extends Model
 {
     use SoftDeletes;
 
+    protected $appends = ['featured_image_url'];
+
     protected $fillable = [
         // Basic Information
         'title',
@@ -199,6 +201,14 @@ class BlogPost extends Model
     public function getUrlAttribute(): string
     {
         return route('frontend.blog.show', $this->slug);
+    }
+
+    /**
+     * Get the absolute URL of the featured image.
+     */
+    public function getFeaturedImageUrlAttribute(): ?string
+    {
+        return $this->featured_image ? blog_image_url($this->featured_image) : null;
     }
 
     /**

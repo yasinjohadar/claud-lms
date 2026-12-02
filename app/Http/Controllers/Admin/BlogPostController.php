@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Models\BlogPost;
 use App\Models\BlogCategory;
 use App\Models\BlogTag;
@@ -13,11 +12,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class BlogPostController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     protected BlogFeaturedImageStorage $featuredImageStorage;
 
     public function __construct(BlogFeaturedImageStorage $featuredImageStorage)
@@ -31,11 +29,18 @@ class BlogPostController extends Controller
     {
         $data = $this->buildPostsIndexData($request);
 
-        if ($response = $this->ajaxTableResponse($request, $data, 'admin.blog.posts.partials.list')) {
-            return $response;
-        }
-
-        return view('admin.blog.posts.index', $data);
+        return Inertia::render('Admin/Blog/Posts/Index', [
+            'posts' => $data['posts'],
+            'categories' => $data['categories'],
+            'authors' => $data['authors'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'category' => $request->input('category', ''),
+                'status' => $request->input('status', ''),
+                'author' => $request->input('author', ''),
+            ],
+        ]);
     }
 
     /**
@@ -89,7 +94,7 @@ class BlogPostController extends Controller
         $categories = BlogCategory::orderBy('name')->get();
         $tags = BlogTag::orderBy('name')->get();
 
-        return view('admin.blog.posts.create', compact('categories', 'tags'));
+        return Inertia::render('Admin/Blog/Posts/Create', compact('categories', 'tags'));
     }
 
     /**
@@ -245,9 +250,9 @@ class BlogPostController extends Controller
 
         $categories = BlogCategory::orderBy('name')->get();
         $tags = BlogTag::orderBy('name')->get();
-        $post->load('tags');
+        $post->load(['tags', 'author']);
 
-        return view('admin.blog.posts.edit', compact('post', 'categories', 'tags'));
+        return Inertia::render('Admin/Blog/Posts/Edit', compact('post', 'categories', 'tags'));
     }
 
     /**

@@ -8,12 +8,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    use RespondsWithAjaxTable;
     // public function __construct()
     // {
     //     // يمكنه فقط رؤية قائمة المستخدمين (index)
@@ -51,31 +50,28 @@ public function index(Request $request)
     {
         $data = $this->buildUsersIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.pages.users.partials.list',
-            'admin.pages.users.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.pages.users.index', $data);
+        return Inertia::render('Admin/Users/Index', [
+            'users' => $data['users'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'query' => $request->input('query', ''),
+                'status' => $request->input('status', ''),
+                'is_active' => $request->input('is_active', ''),
+            ],
+        ]);
     }
 
     /**
-     * @return array{users: \Illuminate\Contracts\Pagination\LengthAwarePaginator, roles: \Illuminate\Support\Collection, sessions: \Illuminate\Support\Collection, stats: array<string, int>, onlineUserIds: array<int, mixed>}
+     * @return array{users: \Illuminate\Contracts\Pagination\LengthAwarePaginator, stats: array<string, int>}
      */
     private function buildUsersIndexData(Request $request): array
     {
-        $roles = Role::all();
-
         $sessions = DB::table('sessions')
             ->orderByDesc('last_activity')
             ->get()
             ->groupBy('user_id');
 
-        $usersQuery = User::query();
+        $usersQuery = User::query()->with('roles');
 
         if ($request->filled('query')) {
             $search = $request->input('query');
@@ -116,7 +112,14 @@ public function index(Request $request)
 
         $stats['filtered'] = $users->total();
 
-        return compact('users', 'roles', 'sessions', 'stats', 'onlineUserIds');
+        $users->getCollection()->transform(function (User $user) use ($sessions, $onlineUserIds) {
+            $user->is_online = in_array($user->id, $onlineUserIds, true);
+            $user->last_activity = $sessions->get($user->id)?->first()->last_activity ?? null;
+
+            return $user;
+        });
+
+        return compact('users', 'stats');
     }
 
 
@@ -128,8 +131,9 @@ public function index(Request $request)
      */
     public function create()
     {
-        $roles = Role::all();
-        return view("admin.pages.users.create" ,compact("roles"));
+        return Inertia::render('Admin/Users/Create', [
+            'roles' => Role::all()->pluck('name'),
+        ]);
     }
 
     /**
@@ -214,7 +218,11 @@ public function index(Request $request)
             'orders' => $student?->orders->count() ?? 0,
         ];
 
-        return view('admin.pages.users.profile', compact('user', 'student', 'stats'));
+        return Inertia::render('Admin/Users/Show', [
+            'user' => $user,
+            'student' => $student,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -222,9 +230,12 @@ public function index(Request $request)
      */
     public function edit(string $id)
     {
-        $user = User::findOrFail($id);
-        $roles = Role::all();
-        return view("admin.pages.users.edit" ,compact("roles" , "user"));
+        $user = User::with('roles')->findOrFail($id);
+
+        return Inertia::render('Admin/Users/Edit', [
+            'user' => $user,
+            'roles' => Role::all()->pluck('name'),
+        ]);
     }
 
     /**

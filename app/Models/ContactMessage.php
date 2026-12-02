@@ -12,12 +12,21 @@ class ContactMessage extends Model
         'phone',
         'subject',
         'message',
+        'is_read',
+        'read_at',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
         'read_at' => 'datetime',
     ];
+
+    protected $appends = ['subject_label'];
+
+    public function getSubjectLabelAttribute(): string
+    {
+        return self::subjectLabel($this->subject ?? '');
+    }
 
     public function markAsRead(): void
     {

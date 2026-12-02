@@ -178,6 +178,13 @@ class Backup extends Model
         return $query->where('storage_driver', $driver);
     }
 
+    protected $appends = ['file_size_formatted'];
+
+    public function getFileSizeFormattedAttribute(): string
+    {
+        return $this->getFileSize();
+    }
+
     /**
      * الحصول على حجم الملف بصيغة مقروءة
      */

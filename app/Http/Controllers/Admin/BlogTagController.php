@@ -2,30 +2,26 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Models\BlogTag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class BlogTagController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function index(Request $request)
     {
         $data = $this->buildTagsIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.blog.tags.partials.list',
-            'admin.blog.tags.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.blog.tags.index', $data);
+        return Inertia::render('Admin/Blog/Tags/Index', [
+            'tags' => $data['tags'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'sort' => $request->input('sort', ''),
+            ],
+        ]);
     }
 
     /**
@@ -66,7 +62,7 @@ class BlogTagController extends Controller
      */
     public function create()
     {
-        return view('admin.blog.tags.create');
+        return Inertia::render('Admin/Blog/Tags/Create');
     }
 
     /**
@@ -127,7 +123,9 @@ class BlogTagController extends Controller
      */
     public function edit(BlogTag $tag)
     {
-        return view('admin.blog.tags.edit', compact('tag'));
+        return Inertia::render('Admin/Blog/Tags/Edit', [
+            'tag' => $tag,
+        ]);
     }
 
     /**

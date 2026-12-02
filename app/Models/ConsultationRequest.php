@@ -23,6 +23,18 @@ class ConsultationRequest extends Model
         'read_at' => 'datetime',
     ];
 
+    protected $appends = ['consultation_type_label', 'preferred_time_label'];
+
+    public function getConsultationTypeLabelAttribute(): string
+    {
+        return self::consultationTypeLabel($this->consultation_type ?? '');
+    }
+
+    public function getPreferredTimeLabelAttribute(): string
+    {
+        return self::preferredTimeLabel($this->preferred_time);
+    }
+
     public function markAsRead(): void
     {
         if (!$this->is_read) {

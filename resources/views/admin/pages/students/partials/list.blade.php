@@ -39,7 +39,12 @@
                         <td><span class="badge-soft badge-soft-primary">{{ $student->student_code ?? '—' }}</span></td>
                         <td>
                             @if ($user?->email)
-                                <span dir="ltr" class="text-primary">{{ $user->email }}</span>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span dir="ltr" class="text-primary">{{ $user->email }}</span>
+                                    <button type="button" class="copy-btn" data-copy="{{ $user->email }}" title="نسخ البريد">
+                                        <i class="ri-file-copy-line"></i>
+                                    </button>
+                                </div>
                             @else
                                 <span class="text-muted">—</span>
                             @endif
@@ -107,6 +112,18 @@
                                    href="{{ route('admin.students.edit', $student) }}">
                                     <i class="ri-pencil-line"></i>
                                 </a>
+                                @can('student-impersonate')
+                                    @if($user)
+                                        <button type="button"
+                                                class="action-btn action-btn--impersonate"
+                                                title="الدخول كـ {{ $user->name }}"
+                                                data-impersonate-student="{{ $student->id }}"
+                                                data-impersonate-url="{{ route('admin.students.impersonate', $student) }}"
+                                                data-student-name="{{ $user->name }}">
+                                            <i class="ri-shield-user-line"></i>
+                                        </button>
+                                    @endif
+                                @endcan
                                 <button type="button"
                                         class="action-btn action-btn--delete"
                                         title="حذف"

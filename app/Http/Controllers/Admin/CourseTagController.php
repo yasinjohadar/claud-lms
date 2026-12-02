@@ -2,30 +2,26 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Models\CourseTag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class CourseTagController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function index(Request $request)
     {
         $data = $this->buildTagsIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.courses.tags.partials.list',
-            'admin.courses.tags.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.courses.tags.index', $data);
+        return Inertia::render('Admin/Courses/Tags/Index', [
+            'tags' => $data['tags'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'sort' => $request->input('sort', ''),
+            ],
+        ]);
     }
 
     /**
@@ -64,7 +60,7 @@ class CourseTagController extends Controller
 
     public function create()
     {
-        return view('admin.courses.tags.create');
+        return Inertia::render('Admin/Courses/Tags/Create');
     }
 
     public function store(Request $request)
@@ -87,7 +83,7 @@ class CourseTagController extends Controller
 
     public function edit(CourseTag $tag)
     {
-        return view('admin.courses.tags.edit', compact('tag'));
+        return Inertia::render('Admin/Courses/Tags/Edit', compact('tag'));
     }
 
     public function update(Request $request, CourseTag $tag)

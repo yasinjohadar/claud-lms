@@ -12,19 +12,51 @@ use App\Models\QuestionType;
 use App\Models\ProgrammingLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class QuestionModuleController extends Controller
 {
     /**
      * Display a listing of the question modules.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $questionModules = QuestionModule::with(['creator', 'questions'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
+        $query = QuestionModule::with(['creator', 'questions', 'module.course', 'module.section'])
+            ->withCount('questions')
+            ->orderBy('created_at', 'desc');
 
-        return view('admin.pages.question-modules.index', compact('questionModules'));
+        if ($request->filled('course_id')) {
+            $query->whereHas('courseModules', fn ($q) => $q->where('course_id', $request->course_id));
+        }
+
+        if ($request->filled('search')) {
+            $query->where('title', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_published', $request->status === 'published');
+        }
+
+        $questionModules = $query->paginate(20)->withQueryString();
+        $courses = Course::published()->get();
+
+        $stats = [
+            'total' => QuestionModule::count(),
+            'published' => QuestionModule::where('is_published', true)->count(),
+            'visible' => QuestionModule::where('is_visible', true)->count(),
+            'filtered' => $questionModules->total(),
+        ];
+
+        return Inertia::render('Admin/QuestionModules/Index', [
+            'questionModules' => $questionModules,
+            'courses' => $courses,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'course_id' => $request->input('course_id', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
     /**
@@ -34,12 +66,18 @@ class QuestionModuleController extends Controller
     {
         $sectionId = $request->get('section_id');
         $section = null;
+        $courses = null;
 
         if ($sectionId) {
             $section = CourseSection::with('course')->findOrFail($sectionId);
+        } else {
+            $courses = Course::published()->with('sections')->get();
         }
 
-        return view('admin.pages.question-modules.create', compact('section'));
+        return Inertia::render('Admin/QuestionModules/Create', [
+            'section' => $section,
+            'courses' => $courses,
+        ]);
     }
 
     /**
@@ -115,7 +153,7 @@ class QuestionModuleController extends Controller
      */
     public function show($id)
     {
-        $questionModule = QuestionModule::with(['questions', 'creator', 'updater'])
+        $questionModule = QuestionModule::with(['questions.questionType', 'creator', 'updater', 'module.course', 'module.section'])
             ->findOrFail($id);
 
         $stats = [
@@ -124,7 +162,10 @@ class QuestionModuleController extends Controller
             'used_in_modules' => $questionModule->courseModules()->count(),
         ];
 
-        return view('admin.pages.question-modules.show', compact('questionModule', 'stats'));
+        return Inertia::render('Admin/QuestionModules/Show', [
+            'questionModule' => $questionModule,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -132,9 +173,11 @@ class QuestionModuleController extends Controller
      */
     public function edit($id)
     {
-        $questionModule = QuestionModule::findOrFail($id);
+        $questionModule = QuestionModule::with(['module.course', 'module.section'])->findOrFail($id);
 
-        return view('admin.pages.question-modules.edit', compact('questionModule'));
+        return Inertia::render('Admin/QuestionModules/Edit', [
+            'questionModule' => $questionModule,
+        ]);
     }
 
     /**
@@ -259,7 +302,12 @@ class QuestionModuleController extends Controller
         // Get question types for creating new questions
         $questionTypes = \App\Models\QuestionType::where('is_active', true)->get();
 
-        return view('admin.pages.question-modules.manage-questions', compact('questionModule', 'availableQuestions', 'course', 'questionTypes'));
+        return Inertia::render('Admin/QuestionModules/ManageQuestions', [
+            'questionModule' => $questionModule,
+            'availableQuestions' => $availableQuestions,
+            'course' => $course,
+            'questionTypes' => $questionTypes,
+        ]);
     }
 
     /**
@@ -478,13 +526,20 @@ class QuestionModuleController extends Controller
         $questionTypes = QuestionType::where('is_active', true)->get();
         $programmingLanguages = ProgrammingLanguage::active()->orderBy('sort_order')->get();
 
-        return view('admin.pages.question-modules.import-questions', compact(
-            'questionModule',
-            'availableQuestions',
-            'courses',
-            'questionTypes',
-            'programmingLanguages',
-            'course'
-        ));
+        return Inertia::render('Admin/QuestionModules/ImportQuestions', [
+            'questionModule' => $questionModule,
+            'availableQuestions' => $availableQuestions,
+            'courses' => $courses,
+            'questionTypes' => $questionTypes,
+            'programmingLanguages' => $programmingLanguages,
+            'course' => $course,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'course_id' => $request->input('course_id', ''),
+                'question_type_id' => $request->input('question_type_id', ''),
+                'difficulty' => $request->input('difficulty', ''),
+                'language_id' => $request->input('language_id', ''),
+            ],
+        ]);
     }
 }

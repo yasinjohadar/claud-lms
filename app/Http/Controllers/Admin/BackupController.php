@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Jobs\CreateBackupJob;
 use App\Jobs\RestoreBackupJob;
 use App\Models\Backup;
+use App\Models\StorageDiskMapping;
 use App\Services\Backup\BackupScopeResolver;
 use App\Services\Backup\BackupService;
 use App\Support\BackupQueue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class BackupController extends Controller
 {
@@ -58,7 +60,16 @@ class BackupController extends Controller
             'filtered' => $filteredCount,
         ]);
 
-        return view('admin.pages.backups.index', compact('backups', 'stats', 'storageConfigs'));
+        return Inertia::render('Admin/Backups/Index', [
+            'backups' => $backups,
+            'stats' => $stats,
+            'storageConfigs' => $storageConfigs,
+            'filters' => [
+                'status' => $request->input('status', ''),
+                'backup_type' => $request->input('backup_type', ''),
+                'storage_config_id' => $request->input('storage_config_id', ''),
+            ],
+        ]);
     }
 
     /**
@@ -73,7 +84,14 @@ class BackupController extends Controller
             ->orderBy('priority', 'desc')
             ->get();
 
-        return view('admin.pages.backups.create', compact('backupTypes', 'compressionTypes', 'storageConfigs'));
+        return Inertia::render('Admin/Backups/Create', [
+            'backupTypes' => $backupTypes,
+            'compressionTypes' => $compressionTypes,
+            'storageConfigs' => $storageConfigs,
+            'scopePresets' => $this->scopeResolver->presetOptions(),
+            'diskMappings' => StorageDiskMapping::with('primaryStorage')->get(),
+            'defaultConfigFiles' => config('backup.default_scope.config.files', []),
+        ]);
     }
 
     /**
@@ -181,7 +199,9 @@ class BackupController extends Controller
     public function show(Backup $backup)
     {
         $backup->load(['creator', 'schedule', 'logs', 'storageConfig']);
-        return view('admin.pages.backups.show', compact('backup'));
+        return Inertia::render('Admin/Backups/Show', [
+            'backup' => $backup,
+        ]);
     }
 
     /**

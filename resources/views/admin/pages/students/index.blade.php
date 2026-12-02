@@ -122,6 +122,10 @@
         @can('enrollment-manage')
         @include('admin.partials.enrollments.grant-modal', ['modalId' => 'studentsIndexGrantModal'])
         @endcan
+
+        @can('student-impersonate')
+        @include('admin.partials.students.impersonate-modal')
+        @endcan
     </div>
 </div>
 @stop
@@ -129,5 +133,8 @@
 @push('scripts')
     @can('enrollment-manage')
     @include('admin.partials.enrollments.grant-scripts')
+    @endcan
+    @can('student-impersonate')
+    @include('admin.partials.students.impersonate-scripts')
     @endcan
 @endpush

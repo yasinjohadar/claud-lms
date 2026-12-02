@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
-use App\Models\Course;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\StudentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class StudentController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function __construct(
         protected StudentService $studentService
     ) {
@@ -26,25 +26,25 @@ class StudentController extends Controller
         $this->middleware('permission:student-edit')->only(['edit', 'update']);
         $this->middleware('permission:student-toggle-status')->only('toggleStatus');
         $this->middleware('permission:student-delete')->only('destroy');
+        $this->middleware('permission:student-impersonate')->only('impersonate');
     }
 
     public function index(Request $request)
     {
         $data = $this->buildIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.pages.students.partials.list',
-            'admin.pages.students.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.pages.students.index', $data);
+        return Inertia::render('Admin/Students/Index', [
+            'students' => $data['students'],
+            'stats' => $data['stats'],
+            'statusOptions' => $this->statusOptions(),
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
-    public function create(): View
+    public function create()
     {
         $availableUsers = User::query()
             ->whereDoesntHave('student')
@@ -52,7 +52,10 @@ class StudentController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
 
-        return view('admin.pages.students.create', compact('availableUsers'));
+        return Inertia::render('Admin/Students/Create', [
+            'availableUsers' => $availableUsers,
+            'statusOptions' => $this->statusOptions(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -65,25 +68,28 @@ class StudentController extends Controller
             ->with('success', 'تم إنشاء ملف الطالب بنجاح');
     }
 
-    public function show(Student $student): View
+    public function show(Student $student)
     {
         $student->load([
             'user',
             'enrollments.course',
+            'enrollments.order',
             'orders.items',
-            'lessonProgress.lesson',
         ]);
 
-        $courses = Course::published()->orderBy('title')->get(['id', 'title']);
-
-        return view('admin.pages.students.show', compact('student'));
+        return Inertia::render('Admin/Students/Show', [
+            'student' => $student,
+        ]);
     }
 
-    public function edit(Student $student): View
+    public function edit(Student $student)
     {
         $student->load('user');
 
-        return view('admin.pages.students.edit', compact('student'));
+        return Inertia::render('Admin/Students/Edit', [
+            'student' => $student,
+            'statusOptions' => $this->statusOptions(),
+        ]);
     }
 
     public function update(Request $request, Student $student): RedirectResponse
@@ -148,11 +154,55 @@ class StudentController extends Controller
     }
 
     /**
+     * يولّد رابط دخول مؤقت (صالح لمرة واحدة خلال 60 دقيقة) يسجّل الدخول
+     * تلقائياً كحساب هذا الطالب — لأغراض الدعم الفني/تشخيص المشاكل.
+     */
+    public function impersonate(Student $student): JsonResponse
+    {
+        $user = $student->user;
+
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يوجد حساب مستخدم مرتبط بهذا الطالب',
+            ], 404);
+        }
+
+        if (! $user->hasRole('student')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يمكن الدخول كهذا الحساب من هذه الصفحة',
+            ], 400);
+        }
+
+        $token = Str::random(48);
+
+        Cache::put("impersonate:{$token}", [
+            'user_id' => $user->id,
+            'impersonator_id' => auth()->id(),
+        ], now()->addMinutes(60));
+
+        Log::info('Admin generated impersonation link', [
+            'impersonator_id' => auth()->id(),
+            'target_user_id' => $user->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'url' => route('impersonate.consume', $token),
+            'student_name' => $user->name,
+            'expires_in_minutes' => 60,
+        ]);
+    }
+
+    /**
      * @return array{students: \Illuminate\Contracts\Pagination\LengthAwarePaginator, stats: array<string, int>}
      */
     private function buildIndexData(Request $request): array
     {
-        $query = Student::query()->with('user');
+        $query = Student::query()
+            ->with('user')
+            ->withCount(['enrollments as active_enrollments_count' => fn ($q) => $q->where('status', 'active')]);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -180,5 +230,15 @@ class StudentController extends Controller
         ];
 
         return compact('students', 'stats');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function statusOptions(): array
+    {
+        return collect(Student::STATUSES)
+            ->mapWithKeys(fn ($status) => [$status => (new Student(['status' => $status]))->status_label])
+            ->all();
     }
 }

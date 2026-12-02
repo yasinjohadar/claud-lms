@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseCategory;
@@ -12,27 +11,28 @@ use App\Services\CourseThumbnailStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class CourseController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function __construct(protected CourseThumbnailStorage $thumbnailStorage) {}
 
     public function index(Request $request)
     {
         $data = $this->buildIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.courses.partials.list',
-            'admin.courses.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.courses.index', $data);
+        return Inertia::render('Admin/Courses/Index', [
+            'courses' => $data['courses'],
+            'categories' => $data['categories'],
+            'instructors' => $data['instructors'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'category' => $request->input('category', ''),
+                'status' => $request->input('status', ''),
+                'instructor' => $request->input('instructor', ''),
+            ],
+        ]);
     }
 
     /**
@@ -88,7 +88,7 @@ class CourseController extends Controller
         $tags = CourseTag::orderBy('name')->get();
         $instructors = User::role('instructor')->orderBy('name')->get();
 
-        return view('admin.courses.create', compact('categories', 'tags', 'instructors'));
+        return Inertia::render('Admin/Courses/Create', compact('categories', 'tags', 'instructors'));
     }
 
     public function store(Request $request)
@@ -123,6 +123,7 @@ class CourseController extends Controller
     public function edit(Course $course)
     {
         $course->loadCount('sections');
+        $course->load('tags');
         $enrollments = $course->enrollments()
             ->with(['student.user', 'order'])
             ->orderByDesc('enrolled_at')
@@ -131,7 +132,7 @@ class CourseController extends Controller
         $tags = CourseTag::orderBy('name')->get();
         $instructors = User::role('instructor')->orderBy('name')->get();
 
-        return view('admin.courses.edit', compact('course', 'categories', 'tags', 'instructors', 'enrollments'));
+        return Inertia::render('Admin/Courses/Edit', compact('course', 'categories', 'tags', 'instructors', 'enrollments'));
     }
 
     public function update(Request $request, Course $course)

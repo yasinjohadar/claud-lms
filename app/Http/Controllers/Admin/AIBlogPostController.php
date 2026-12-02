@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class AIBlogPostController extends Controller
 {
@@ -29,7 +30,7 @@ class AIBlogPostController extends Controller
         $categories = BlogCategory::orderBy('name')->get();
         $tags = BlogTag::orderBy('name')->get();
 
-        return view('admin.blog.ai-posts.create', compact('categories', 'tags'));
+        return Inertia::render('Admin/Blog/AiPosts/Create', compact('categories', 'tags'));
     }
 
     /**

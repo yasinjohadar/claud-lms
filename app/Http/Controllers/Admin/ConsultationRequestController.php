@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultationRequest;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ConsultationRequestController extends Controller
 {
@@ -33,16 +34,35 @@ class ConsultationRequestController extends Controller
             }
         }
 
-        $requests = $query->orderByDesc('created_at')->paginate(15);
+        $filteredCount = (clone $query)->count();
 
-        return view('admin.consultation-requests.index', compact('requests'));
+        $requests = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+
+        $stats = [
+            'total' => ConsultationRequest::count(),
+            'unread' => ConsultationRequest::unread()->count(),
+            'read' => ConsultationRequest::where('is_read', true)->count(),
+            'filtered' => $filteredCount,
+        ];
+
+        return Inertia::render('Admin/ConsultationRequests/Index', [
+            'requests' => $requests,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'consultation_type' => $request->input('consultation_type', ''),
+                'read' => $request->input('read', ''),
+            ],
+        ]);
     }
 
     public function show(ConsultationRequest $consultationRequest)
     {
         $consultationRequest->markAsRead();
 
-        return view('admin.consultation-requests.show', compact('consultationRequest'));
+        return Inertia::render('Admin/ConsultationRequests/Show', [
+            'consultationRequest' => $consultationRequest,
+        ]);
     }
 
     public function destroy(ConsultationRequest $consultationRequest)

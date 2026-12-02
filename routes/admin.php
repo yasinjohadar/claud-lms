@@ -66,6 +66,7 @@ Route::middleware(['auth', 'check.user.active'])->prefix('admin')->name('admin.'
     // الطلاب والتسجيلات والطلبات
     Route::resource('students', StudentController::class);
     Route::post('students/{student}/toggle-status', [StudentController::class, 'toggleStatus'])->name('students.toggle-status');
+    Route::post('students/{student}/impersonate', [StudentController::class, 'impersonate'])->name('students.impersonate');
     Route::get('enrollments/search-students', [EnrollmentController::class, 'searchStudents'])->name('enrollments.search-students');
     Route::get('enrollments/search-courses', [EnrollmentController::class, 'searchCourses'])->name('enrollments.search-courses');
     Route::get('enrollments', [EnrollmentController::class, 'index'])->name('enrollments.index');

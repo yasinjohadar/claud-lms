@@ -2,31 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class CourseCategoryController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function index(Request $request)
     {
         $data = $this->buildCategoriesIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.courses.categories.partials.list',
-            'admin.courses.categories.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.courses.categories.index', $data);
+        return Inertia::render('Admin/Courses/Categories/Index', [
+            'categories' => $data['categories'],
+            'parentCategories' => $data['parentCategories'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'parent' => $request->input('parent', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
     /**
@@ -75,7 +73,7 @@ class CourseCategoryController extends Controller
     {
         $parentCategories = CourseCategory::whereNull('parent_id')->orderBy('name')->get();
 
-        return view('admin.courses.categories.create', compact('parentCategories'));
+        return Inertia::render('Admin/Courses/Categories/Create', compact('parentCategories'));
     }
 
     public function store(Request $request)
@@ -96,7 +94,7 @@ class CourseCategoryController extends Controller
     {
         $parentCategories = CourseCategory::whereNull('parent_id')->where('id', '!=', $category->id)->orderBy('name')->get();
 
-        return view('admin.courses.categories.edit', compact('category', 'parentCategories'));
+        return Inertia::render('Admin/Courses/Categories/Edit', compact('category', 'parentCategories'));
     }
 
     public function update(Request $request, CourseCategory $category)

@@ -53,6 +53,8 @@ class TeamMember extends Model
         'sort_order' => 'integer',
     ];
 
+    protected $appends = ['display_name', 'team_group_label', 'avatar_url'];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

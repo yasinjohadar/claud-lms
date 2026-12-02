@@ -22,6 +22,8 @@ class NewsletterSubscriber extends Model
         'unsubscribed_at' => 'datetime',
     ];
 
+    protected $appends = ['source_label'];
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
@@ -36,6 +38,11 @@ class NewsletterSubscriber extends Model
             'footer' => 'الفوتر',
             default => $source ?: 'عام',
         };
+    }
+
+    public function getSourceLabelAttribute(): string
+    {
+        return self::sourceLabel($this->source ?? '');
     }
 
     public function unsubscribe(): void

@@ -9,6 +9,7 @@ use App\Models\ConsultationRequest;
 use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
@@ -43,7 +44,7 @@ class DashboardController extends Controller
         $user = auth()->user();
         $roleLabel = $user->roles->first()?->name ?? 'مدير';
 
-        return view('admin.dashboard', [
+        return Inertia::render('Admin/Dashboard', [
             'roleLabel' => $roleLabel,
             'stats' => [
                 'users_total' => User::count(),

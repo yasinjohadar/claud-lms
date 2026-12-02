@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ImpersonateController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServerTestController;
 use App\Support\AuthRedirect;
@@ -19,6 +20,11 @@ Route::middleware(['auth', 'check.user.active'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// رابط الدخول كطالب (Impersonate) — يُفتح بلا جلسة (نافذة مخفية)، محمي برمز عشوائي أحادي الاستخدام لا بجلسة الأدمن
+Route::get('/impersonate/{token}', [ImpersonateController::class, 'consume'])
+    ->middleware('throttle:20,1')
+    ->name('impersonate.consume');
 
 require __DIR__.'/auth.php';
 require __DIR__.'/admin.php';

@@ -7,7 +7,7 @@ use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
 
 class OrderController extends Controller
 {
@@ -18,7 +18,7 @@ class OrderController extends Controller
         $this->middleware('permission:order-manage');
     }
 
-    public function index(Request $request): View
+    public function index(Request $request)
     {
         $query = Order::query()->with(['student.user', 'items']);
 
@@ -42,14 +42,23 @@ class OrderController extends Controller
             'paid' => Order::where('status', 'paid')->count(),
         ];
 
-        return view('admin.pages.orders.index', compact('orders', 'stats'));
+        return Inertia::render('Admin/Orders/Index', [
+            'orders' => $orders,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
-    public function show(Order $order): View
+    public function show(Order $order)
     {
         $order->load(['student.user', 'items.course', 'enrollments.course']);
 
-        return view('admin.pages.orders.show', compact('order'));
+        return Inertia::render('Admin/Orders/Show', [
+            'order' => $order,
+        ]);
     }
 
     public function markPaid(Request $request, Order $order): RedirectResponse

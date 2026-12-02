@@ -7,6 +7,7 @@ use App\Services\BackupSettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class BackupSettingsController extends Controller
 {
@@ -22,7 +23,9 @@ class BackupSettingsController extends Controller
         $this->backupSettings->initializeDefaults();
         $settings = $this->backupSettings->getSettings();
 
-        return view('admin.settings.backup.index', compact('settings'));
+        return Inertia::render('Admin/Settings/Backup/Index', [
+            'settings' => $settings,
+        ]);
     }
 
     public function update(Request $request)

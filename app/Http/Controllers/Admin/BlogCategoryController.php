@@ -8,6 +8,7 @@ use App\Models\BlogPost;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class BlogCategoryController extends Controller
 {
@@ -49,7 +50,15 @@ class BlogCategoryController extends Controller
             'filtered' => $filteredCount,
         ];
 
-        return view('admin.blog.categories.index', compact('categories', 'parentCategories', 'stats'));
+        return Inertia::render('Admin/Blog/Categories/Index', [
+            'categories' => $categories,
+            'parentCategories' => $parentCategories,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'parent' => $request->input('parent', ''),
+            ],
+        ]);
     }
 
     /**
@@ -58,7 +67,10 @@ class BlogCategoryController extends Controller
     public function create()
     {
         $parentCategories = BlogCategory::whereNull('parent_id')->orderBy('name')->get();
-        return view('admin.blog.categories.create', compact('parentCategories'));
+
+        return Inertia::render('Admin/Blog/Categories/Create', [
+            'parentCategories' => $parentCategories,
+        ]);
     }
 
     /**
@@ -136,7 +148,10 @@ class BlogCategoryController extends Controller
                                        ->orderBy('name')
                                        ->get();
 
-        return view('admin.blog.categories.edit', compact('category', 'parentCategories'));
+        return Inertia::render('Admin/Blog/Categories/Edit', [
+            'category' => $category,
+            'parentCategories' => $parentCategories,
+        ]);
     }
 
     /**

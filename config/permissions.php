@@ -41,6 +41,7 @@ return [
                 'student-delete' => 'حذف طالب',
                 'student-show' => 'عرض ملف طالب',
                 'student-toggle-status' => 'تفعيل/إيقاف طالب',
+                'student-impersonate' => 'الدخول كطالب',
                 'enrollment-manage' => 'إدارة تسجيل الكورسات',
                 'order-manage' => 'إدارة الطلبات',
             ],

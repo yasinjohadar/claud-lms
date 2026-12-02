@@ -33,6 +33,7 @@ class BackupSchedule extends Model
         'days_of_week' => 'array',
         'storage_drivers' => 'array',
         'compression_types' => 'array',
+        'scope' => 'array',
         'retention_days' => 'integer',
         'is_active' => 'boolean',
         'last_run_at' => 'datetime',

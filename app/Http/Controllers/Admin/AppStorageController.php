@@ -9,9 +9,15 @@ use App\Services\Storage\StorageConfigNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class AppStorageController extends Controller
 {
+    /**
+     * Config keys that hold real secrets — never sent to the client on edit.
+     */
+    private const SECRET_CONFIG_FIELDS = ['secret_access_key', 'client_secret', 'account_key', 'password', 'api_key'];
+
     /**
      * قائمة أماكن التخزين
      */
@@ -28,7 +34,10 @@ class AppStorageController extends Controller
             'drivers' => AppStorageConfig::query()->distinct()->count('driver'),
         ];
 
-        return view('admin.pages.app-storage.index', compact('configs', 'stats'));
+        return Inertia::render('Admin/AppStorage/Index', [
+            'configs' => $configs,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -37,8 +46,9 @@ class AppStorageController extends Controller
     public function create()
     {
         try {
-            $drivers = AppStorageConfig::DRIVERS;
-            return view('admin.pages.app-storage.create', compact('drivers'));
+            return Inertia::render('Admin/AppStorage/Create', [
+                'drivers' => AppStorageConfig::DRIVERS,
+            ]);
         } catch (\Exception $e) {
             Log::error('Error in AppStorageController::create: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()
@@ -109,8 +119,8 @@ class AppStorageController extends Controller
                 'config' => $configData,
                 'priority' => $validated['priority'] ?? 0,
                 'created_by' => Auth::id(),
-                'is_active' => $request->has('is_active'),
-                'redundancy' => $request->has('redundancy'),
+                'is_active' => $request->boolean('is_active'),
+                'redundancy' => $request->boolean('redundancy'),
                 'cdn_url' => $request->input('cdn_url'),
                 'file_types' => $request->input('file_types'),
             ];
@@ -154,9 +164,17 @@ class AppStorageController extends Controller
      */
     public function edit(AppStorageConfig $config)
     {
-        $drivers = AppStorageConfig::DRIVERS;
         $config->load('creator');
-        return view('admin.pages.app-storage.edit', compact('config', 'drivers'));
+
+        $decryptedConfig = collect($config->getDecryptedConfig())
+            ->except(self::SECRET_CONFIG_FIELDS)
+            ->all();
+
+        return Inertia::render('Admin/AppStorage/Edit', [
+            'storageConfig' => $config,
+            'decryptedConfig' => $decryptedConfig,
+            'drivers' => AppStorageConfig::DRIVERS,
+        ]);
     }
 
     /**
@@ -218,8 +236,8 @@ class AppStorageController extends Controller
                 'driver' => $driver,
                 'config' => $configData,
                 'priority' => $validated['priority'] ?? 0,
-                'is_active' => $request->has('is_active'),
-                'redundancy' => $request->has('redundancy'),
+                'is_active' => $request->boolean('is_active'),
+                'redundancy' => $request->boolean('redundancy'),
                 'cdn_url' => $request->input('cdn_url'),
                 'file_types' => $request->input('file_types'),
             ];

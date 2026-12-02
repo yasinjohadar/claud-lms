@@ -10,6 +10,7 @@ use App\Models\Course;
 use App\Models\QuestionType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class QuestionPoolController extends Controller
 {
@@ -32,10 +33,25 @@ class QuestionPoolController extends Controller
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        $pools = $query->paginate(15);
+        $pools = $query->paginate(15)->withQueryString();
         $courses = Course::published()->get();
 
-        return view('admin.pages.question-pools.index', compact('pools', 'courses'));
+        $stats = [
+            'total' => QuestionPool::count(),
+            'courses' => $courses->count(),
+            'total_questions' => (int) DB::table('question_pool_items')->count(),
+            'filtered' => $pools->total(),
+        ];
+
+        return Inertia::render('Admin/QuestionPools/Index', [
+            'pools' => $pools,
+            'courses' => $courses,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'course_id' => $request->input('course_id', ''),
+            ],
+        ]);
     }
 
     /**
@@ -53,7 +69,11 @@ class QuestionPoolController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('admin.pages.question-pools.create', compact('courses', 'questionTypes', 'questions'));
+        return Inertia::render('Admin/QuestionPools/Create', [
+            'courses' => $courses,
+            'questionTypes' => $questionTypes,
+            'questions' => $questions,
+        ]);
     }
 
     /**
@@ -65,11 +85,7 @@ class QuestionPoolController extends Controller
             'course_id' => 'required|exists:courses,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'is_active' => 'nullable|boolean',
         ]);
-
-        // Handle checkbox
-        $validated['is_active'] = $request->has('is_active');
 
         // Set creator
         $validated['created_by'] = auth()->id();
@@ -111,7 +127,10 @@ class QuestionPoolController extends Controller
         // Calculate pool statistics
         $stats = $this->buildPoolStats($pool);
 
-        return view('admin.pages.question-pools.show', compact('pool', 'stats'));
+        return Inertia::render('Admin/QuestionPools/Show', [
+            'pool' => $pool,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -119,17 +138,22 @@ class QuestionPoolController extends Controller
      */
     public function edit($id)
     {
-        $pool = QuestionPool::with(['poolItems.question', 'questions.questionType'])->findOrFail($id);
+        $pool = QuestionPool::with(['poolItems.question.questionType'])->findOrFail($id);
         $courses = Course::published()->get();
-        $questionTypes = QuestionType::where('is_active', true)->get();
 
-        // Get available questions for this course
+        // Get available questions for this course (not already in the pool)
+        $existingIds = $pool->poolItems->pluck('question_id');
         $availableQuestions = QuestionBank::where('course_id', $pool->course_id)
             ->where('is_active', true)
+            ->whereNotIn('id', $existingIds)
             ->with('questionType')
             ->get();
 
-        return view('admin.pages.question-pools.edit', compact('pool', 'courses', 'questionTypes', 'availableQuestions'));
+        return Inertia::render('Admin/QuestionPools/Edit', [
+            'pool' => $pool,
+            'courses' => $courses,
+            'availableQuestions' => $availableQuestions,
+        ]);
     }
 
     /**
@@ -143,34 +167,14 @@ class QuestionPoolController extends Controller
             'course_id' => 'required|exists:courses,id',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'is_active' => 'nullable|boolean',
         ]);
 
-        // Handle checkbox
-        $validated['is_active'] = $request->has('is_active');
-
-        // Set updater
-        $validated['updated_by'] = auth()->id();
-
-        DB::beginTransaction();
         try {
             $pool->update($validated);
 
-            // Update pool items if provided
-            if ($request->has('question_ids')) {
-                // Remove all existing items
-                $pool->poolItems()->delete();
-
-                // Add new items
-                $this->addQuestionsToPool($pool, $request->input('question_ids'));
-            }
-
-            DB::commit();
-
-            return redirect()->route('question-pools.show', $pool->id)
+            return redirect()->route('question-pools.edit', $pool->id)
                 ->with('success', 'تم تحديث مجموعة الأسئلة بنجاح');
         } catch (\Exception $e) {
-            DB::rollBack();
             return back()->withInput()
                 ->withErrors(['error' => 'حدث خطأ أثناء تحديث مجموعة الأسئلة: ' . $e->getMessage()]);
         }
@@ -205,11 +209,11 @@ class QuestionPoolController extends Controller
         ]);
 
         try {
-            $question = QuestionBank::findOrFail($validated['question_id']);
+            QuestionBank::findOrFail($validated['question_id']);
 
             // Check if question already exists in pool
             if ($pool->poolItems()->where('question_id', $validated['question_id'])->exists()) {
-                return back()->withErrors(['error' => 'السؤال موجود بالفعل في هذه المجموعة']);
+                return response()->json(['success' => false, 'message' => 'السؤال موجود بالفعل في هذه المجموعة'], 400);
             }
 
             QuestionPoolItem::create([
@@ -217,9 +221,9 @@ class QuestionPoolController extends Controller
                 'question_id' => $validated['question_id'],
             ]);
 
-            return back()->with('success', 'تم إضافة السؤال إلى المجموعة بنجاح');
+            return response()->json(['success' => true, 'message' => 'تم إضافة السؤال إلى المجموعة بنجاح']);
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'حدث خطأ أثناء إضافة السؤال: ' . $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'حدث خطأ أثناء إضافة السؤال: ' . $e->getMessage()], 500);
         }
     }
 
@@ -236,9 +240,9 @@ class QuestionPoolController extends Controller
         try {
             $poolItem->delete();
 
-            return back()->with('success', 'تم إزالة السؤال من المجموعة بنجاح');
+            return response()->json(['success' => true, 'message' => 'تم إزالة السؤال من المجموعة بنجاح']);
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'حدث خطأ أثناء إزالة السؤال: ' . $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'حدث خطأ أثناء إزالة السؤال: ' . $e->getMessage()], 500);
         }
     }
 
@@ -326,7 +330,6 @@ class QuestionPoolController extends Controller
             $duplicate = $pool->replicate();
             $duplicate->name = $pool->name . ' (نسخة)';
             $duplicate->created_by = auth()->id();
-            $duplicate->updated_by = null;
             $duplicate->save();
 
             // Duplicate pool items

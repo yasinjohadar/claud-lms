@@ -21,7 +21,7 @@
     @stack('styles')
 </head>
 
-<body class="admin-ui">
+<body class="admin-ui student-portal">
 
     @include('student.layouts.switcher')
 

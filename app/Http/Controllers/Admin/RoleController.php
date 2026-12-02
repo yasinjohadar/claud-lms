@@ -3,16 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Support\PermissionRegistry;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
-    use RespondsWithAjaxTable;
-
 public function __construct()
 {
     // يمكنه فقط رؤية قائمة الصلاحيات (index)
@@ -35,16 +33,13 @@ public function __construct()
     {
         $data = $this->buildRolesIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.pages.roles.partials.list',
-            'admin.pages.roles.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.pages.roles.index', $data);
+        return Inertia::render('Admin/Roles/Index', [
+            'roles' => $data['roles'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'query' => $request->input('query', ''),
+            ],
+        ]);
     }
 
     /**
@@ -81,7 +76,9 @@ public function __construct()
     {
         PermissionRegistry::syncToDatabase();
 
-        return view('admin.pages.roles.create');
+        return Inertia::render('Admin/Roles/Create', [
+            'permissionGroups' => PermissionRegistry::groupsForForm(),
+        ]);
     }
 
     /**
@@ -115,7 +112,11 @@ public function __construct()
         PermissionRegistry::syncToDatabase();
         $role = Role::findOrFail($id);
 
-        return view('admin.pages.roles.edit', compact('role'));
+        return Inertia::render('Admin/Roles/Edit', [
+            'role' => ['id' => $role->id, 'name' => $role->name],
+            'rolePermissions' => $role->permissions->pluck('name'),
+            'permissionGroups' => PermissionRegistry::groupsForForm(),
+        ]);
     }
 
     /**
@@ -138,9 +139,8 @@ public function __construct()
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request )
+    public function destroy(Role $role)
     {
-        $role = Role::findOrFail($request->id);
         $role->delete();
         return redirect()->route("admin.roles.index")->with("success" , "تم حذف الدور بنجاح");
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ContactMessageController extends Controller
 {
@@ -44,14 +45,24 @@ class ContactMessageController extends Controller
             'filtered' => $filteredCount,
         ];
 
-        return view('admin.contact-messages.index', compact('messages', 'stats'));
+        return Inertia::render('Admin/ContactMessages/Index', [
+            'messages' => $messages,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'subject' => $request->input('subject', ''),
+                'read' => $request->input('read', ''),
+            ],
+        ]);
     }
 
     public function show(ContactMessage $contactMessage)
     {
         $contactMessage->markAsRead();
 
-        return view('admin.contact-messages.show', compact('contactMessage'));
+        return Inertia::render('Admin/ContactMessages/Show', [
+            'contactMessage' => $contactMessage,
+        ]);
     }
 
     public function destroy(ContactMessage $contactMessage)

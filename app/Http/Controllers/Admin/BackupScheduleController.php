@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BackupSchedule;
+use App\Models\StorageDiskMapping;
 use App\Services\Backup\BackupScheduleService;
 use App\Services\Backup\BackupScopeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class BackupScheduleController extends Controller
 {
@@ -38,7 +40,10 @@ class BackupScheduleController extends Controller
             'inactive' => BackupSchedule::where('is_active', false)->count(),
         ];
 
-        return view('admin.pages.backup-schedules.index', compact('schedules', 'stats'));
+        return Inertia::render('Admin/BackupSchedules/Index', [
+            'schedules' => $schedules,
+            'stats' => $stats,
+        ]);
     }
 
     /**
@@ -46,19 +51,15 @@ class BackupScheduleController extends Controller
      */
     public function create()
     {
-        $backupTypes = BackupSchedule::BACKUP_TYPES;
-        $frequencies = BackupSchedule::FREQUENCIES;
-        $storageConfigs = \App\Models\AppStorageConfig::where('is_active', true)->get();
-        $compressionTypes = \App\Models\Backup::COMPRESSION_TYPES;
-        $scopePresets = $this->scopeResolver->presetOptions();
-
-        return view('admin.pages.backup-schedules.create', compact(
-            'backupTypes',
-            'frequencies',
-            'storageConfigs',
-            'compressionTypes',
-            'scopePresets',
-        ));
+        return Inertia::render('Admin/BackupSchedules/Create', [
+            'backupTypes' => BackupSchedule::BACKUP_TYPES,
+            'frequencies' => BackupSchedule::FREQUENCIES,
+            'storageConfigs' => \App\Models\AppStorageConfig::where('is_active', true)->get(),
+            'compressionTypes' => \App\Models\Backup::COMPRESSION_TYPES,
+            'scopePresets' => $this->scopeResolver->presetOptions(),
+            'diskMappings' => StorageDiskMapping::with('primaryStorage')->get(),
+            'defaultConfigFiles' => config('backup.default_scope.config.files', []),
+        ]);
     }
 
     /**
@@ -146,18 +147,16 @@ class BackupScheduleController extends Controller
      */
     public function edit(BackupSchedule $schedule)
     {
-        $backupTypes = BackupSchedule::BACKUP_TYPES;
-        $frequencies = BackupSchedule::FREQUENCIES;
-        $storageConfigs = \App\Models\AppStorageConfig::where('is_active', true)->get();
-        $compressionTypes = \App\Models\Backup::COMPRESSION_TYPES;
-
-        return view('admin.pages.backup-schedules.edit', compact(
-            'schedule',
-            'backupTypes',
-            'frequencies',
-            'storageConfigs',
-            'compressionTypes'
-        ));
+        return Inertia::render('Admin/BackupSchedules/Edit', [
+            'schedule' => $schedule,
+            'backupTypes' => BackupSchedule::BACKUP_TYPES,
+            'frequencies' => BackupSchedule::FREQUENCIES,
+            'storageConfigs' => \App\Models\AppStorageConfig::where('is_active', true)->get(),
+            'compressionTypes' => \App\Models\Backup::COMPRESSION_TYPES,
+            'scopePresets' => $this->scopeResolver->presetOptions(),
+            'diskMappings' => StorageDiskMapping::with('primaryStorage')->get(),
+            'defaultConfigFiles' => config('backup.default_scope.config.files', []),
+        ]);
     }
 
     /**

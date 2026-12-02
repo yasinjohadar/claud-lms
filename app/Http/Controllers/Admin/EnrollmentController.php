@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Concerns\RespondsWithAjaxTable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreEnrollmentRequest;
 use App\Models\Course;
@@ -12,12 +11,10 @@ use App\Services\EnrollmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
 
 class EnrollmentController extends Controller
 {
-    use RespondsWithAjaxTable;
-
     public function __construct(
         protected EnrollmentService $enrollmentService
     ) {
@@ -29,16 +26,18 @@ class EnrollmentController extends Controller
     {
         $data = $this->buildIndexData($request);
 
-        if ($response = $this->ajaxTableResponse(
-            $request,
-            $data,
-            'admin.pages.enrollments.partials.list',
-            'admin.pages.enrollments.partials.modals'
-        )) {
-            return $response;
-        }
-
-        return view('admin.pages.enrollments.index', $data);
+        return Inertia::render('Admin/Enrollments/Index', [
+            'enrollments' => $data['enrollments'],
+            'stats' => $data['stats'],
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'status' => $request->input('status', ''),
+                'source' => $request->input('source', ''),
+                'student_id' => $request->input('student_id', ''),
+                'course_id' => $request->input('course_id', ''),
+                'order_id' => $request->input('order_id', ''),
+            ],
+        ]);
     }
 
     public function store(StoreEnrollmentRequest $request): RedirectResponse

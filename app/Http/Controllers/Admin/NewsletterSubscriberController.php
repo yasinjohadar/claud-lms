@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscriber;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class NewsletterSubscriberController extends Controller
@@ -36,10 +37,18 @@ class NewsletterSubscriberController extends Controller
             'this_month' => NewsletterSubscriber::whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
                 ->count(),
+            'this_month_label' => now()->locale('ar')->translatedFormat('F Y'),
             'filtered' => $filteredCount,
         ];
 
-        return view('admin.newsletter-subscribers.index', compact('subscribers', 'stats'));
+        return Inertia::render('Admin/NewsletterSubscribers/Index', [
+            'subscribers' => $subscribers,
+            'stats' => $stats,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'status' => $request->input('status', ''),
+            ],
+        ]);
     }
 
     public function destroy(NewsletterSubscriber $newsletterSubscriber)
